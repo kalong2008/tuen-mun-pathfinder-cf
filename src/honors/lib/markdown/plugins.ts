@@ -68,7 +68,7 @@ function remarkYoutubeEmbeds() {
 
       parent.children[index] = {
         type: "html",
-        value: `<div class="honor-youtube"><iframe src="https://www.youtube-nocookie.com/embed/${videoId}" title="${(node.alt?.trim() || "YouTube video").replace(/"/g, "&quot;")}" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div>`,
+        value: `<div class="honor-youtube"><iframe src="https://www.youtube-nocookie.com/embed/${videoId}" title="${(node.alt?.trim() || "YouTube video").replace(/"/g, "&quot;")}" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen"></iframe></div>`,
       };
     });
   };

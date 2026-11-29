@@ -68,8 +68,8 @@ function DailyDevotionPage() {
                           src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(video.videoId)}`}
                           title={`${series.title}，${video.title}`}
                           loading="lazy"
+                          referrerPolicy="strict-origin-when-cross-origin"
                           allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture; fullscreen"
-                          allowFullScreen
                         />
                       </div>
                       <p>{video.title}</p>
