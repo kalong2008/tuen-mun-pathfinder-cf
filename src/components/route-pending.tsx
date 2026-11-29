@@ -69,6 +69,22 @@ export function VideosPending() {
   );
 }
 
+export function DailyDevotionPending() {
+  return (
+    <Shell>
+      <section className="page">
+        <h1 className="page-title">每日靈修</h1>
+        <p className="sr">頁面載入中</p>
+        <div className="devotion-section" aria-hidden="true">
+          <div className="skeleton-block skeleton-card" />
+          <div className="skeleton-line skeleton-line-lg" />
+          <div className="skeleton-line" />
+        </div>
+      </section>
+    </Shell>
+  );
+}
+
 export function HonorsPending() {
   return (
     <Shell>

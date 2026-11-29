@@ -8,6 +8,7 @@ const KNOWN_PAGES = {
   "/adventurer-honors": "/adventurer-honors",
   "/notice": "/notice",
   "/videos": "/videos",
+  "/daily-devotion": "/daily-devotion",
   "/contact": "/contact",
 } as const;
 
@@ -37,6 +38,8 @@ export function Shell({ children }: { children: ReactNode }) {
     years.set(link.yearGroup, current);
   }
   const other = links.filter((link) => link.yearGroup === "other" && link.href in KNOWN_PAGES);
+  const pageLinks = other.filter((link) => link.href !== "/contact");
+  const contact = other.find((link) => link.href === "/contact");
 
   return (
     <div className="site">
@@ -104,7 +107,7 @@ export function Shell({ children }: { children: ReactNode }) {
                 </details>
               );
             })}
-            {other.map((link) => (
+            {pageLinks.map((link) => (
               <Link
                 key={link.id}
                 to={KNOWN_PAGES[link.href as keyof typeof KNOWN_PAGES]}
@@ -114,7 +117,20 @@ export function Shell({ children }: { children: ReactNode }) {
                 {link.name}
               </Link>
             ))}
-            {links.some((link) => link.href === "/contact") ? null : (
+            {links.some((link) => link.href === "/daily-devotion") ? null : (
+              <Link to="/daily-devotion" className="nav-text" onClick={() => setMenuOpen(false)}>
+                每日靈修
+              </Link>
+            )}
+            {contact ? (
+              <Link
+                to="/contact"
+                className="nav-text"
+                onClick={() => setMenuOpen(false)}
+              >
+                {contact.name}
+              </Link>
+            ) : (
               <Link to="/contact" className="nav-text" onClick={() => setMenuOpen(false)}>
                 聯絡我們
               </Link>

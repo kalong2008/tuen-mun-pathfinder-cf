@@ -4,6 +4,7 @@ import { ChevronDown, Download, ExternalLink, X } from "lucide-react";
 import { FaFilePdf, FaFileWord } from "react-icons/fa";
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import { CanvaPdfButton } from "./CanvaPdfButton";
 import { getHonorCategoryColors } from "../lib/display/category-colors";
 import { getHonorReviewStatusColors } from "../lib/display/review-status-colors";
 import { honorMarkdownClassName } from "../lib/markdown/honor-markdown";
@@ -139,12 +140,7 @@ function HonorDownloadLinks({ honor }: { honor: HonorPageRecord }) {
 
   return (
     <>
-      {honor.canvaPdfUrl && (
-        <a href={honor.canvaPdfUrl} target="_blank" rel="noopener noreferrer" className={linkClassName}>
-          <FaFilePdf className="h-4 w-4 shrink-0" aria-hidden="true" />
-          下載簡報 PDF
-        </a>
-      )}
+      {honor.canvaPdfUrl ? <CanvaPdfButton url={honor.canvaPdfUrl} className={linkClassName} /> : null}
       {downloadUrl && (
         <a href={downloadUrl} target="_blank" rel="noopener noreferrer" className={linkClassName}>
           <FaFileWord className="h-4 w-4 shrink-0" aria-hidden="true" />

@@ -95,20 +95,45 @@ function htmlPage(message: string, status: number, link?: { href: string; label:
   });
 }
 
-function canvaErrorResponse(error: unknown): Response {
-  if (error instanceof CanvaNotConfiguredError) return htmlPage(error.message, 503);
+function prefersJson(request?: Request): boolean {
+  const accept = request?.headers.get("accept") ?? "";
+  return accept.split(",").some((part) => part.split(";")[0]?.trim().toLowerCase() === "application/json");
+}
+
+function canvaErrorResponse(error: unknown, json = false): Response {
+  if (error instanceof CanvaNotConfiguredError) return canvaFailure(error.message, 503, undefined, json);
   if (error instanceof CanvaNotConnectedError) {
-    return htmlPage(error.message, 503, { href: "/api/canva/oauth/start", label: "連接 Canva" });
+    return canvaFailure(error.message, 503, { href: "/api/canva/oauth/start", label: "連接 Canva" }, json);
   }
   if (error instanceof CanvaRequestError) {
     const reconnect = error.code === "invalid_grant" || error.code === "invalid_client";
-    return htmlPage(
+    return canvaFailure(
       error.message,
       502,
       reconnect ? { href: "/api/canva/oauth/start", label: "連接 Canva" } : undefined,
+      json,
     );
   }
-  return htmlPage("Canva 請求失敗。", 502);
+  return canvaFailure("Canva 請求失敗。", 502, undefined, json);
+}
+
+function canvaFailure(
+  message: string,
+  status: number,
+  link?: { href: string; label: string },
+  json = false,
+): Response {
+  if (!json) return htmlPage(message, status, link);
+  return Response.json(
+    {
+      error: message,
+      ...(link ? { reconnectUrl: link.href } : {}),
+    },
+    {
+      status,
+      headers: { "cache-control": "no-store" },
+    },
+  );
 }
 
 function randomToken(): string {
@@ -506,7 +531,12 @@ export async function finishCanvaOAuth(request: Request): Promise<Response> {
   });
 }
 
-export async function downloadCanvaPdf(id: string, access: "admin" | "app" = "admin"): Promise<Response> {
+export async function downloadCanvaPdf(
+  id: string,
+  access: "admin" | "app" = "admin",
+  request?: Request,
+): Promise<Response> {
+  const json = prefersJson(request);
   if (access === "admin" && !(await isCurrentUserAdmin())) {
     return Response.json({ error: "Not found" }, { status: 404 });
   }
@@ -514,8 +544,10 @@ export async function downloadCanvaPdf(id: string, access: "admin" | "app" = "ad
   if (!designId) return Response.json({ error: "Not found" }, { status: 404 });
 
   try {
-    return pdfResponse(await exportPdf(designId));
+    const urls = await exportPdf(designId);
+    if (json) return Response.json({ urls }, { headers: { "cache-control": "no-store" } });
+    return pdfResponse(urls);
   } catch (error) {
-    return canvaErrorResponse(error);
+    return canvaErrorResponse(error, json);
   }
 }

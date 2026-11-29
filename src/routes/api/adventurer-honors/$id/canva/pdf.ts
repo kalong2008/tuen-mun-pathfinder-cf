@@ -4,7 +4,7 @@ import { downloadCanvaPdf } from "../../../../../server/canva";
 export const Route = createFileRoute("/api/adventurer-honors/$id/canva/pdf")({
   server: {
     handlers: {
-      GET: ({ params }) => downloadCanvaPdf(params.id),
+      GET: ({ params, request }) => downloadCanvaPdf(params.id, "admin", request),
     },
   },
 });

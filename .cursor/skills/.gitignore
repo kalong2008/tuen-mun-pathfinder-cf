@@ -1,1 +1,9 @@
-pnpm-*
+# pnpm
+/migrate-from-nextjs
+/migrate-from-react-router
+/migrate-vite-cloudflare-to-void
+/react-router
+/react-start
+/router-query
+/void
+# pnpm end

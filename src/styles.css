@@ -888,6 +888,26 @@ button, summary { font: inherit; }
   animation: verse-pop 0.35s 0.15s both;
 }
 
+.verse-card.is-static { animation: none; }
+
+.verse-open {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 1rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--navy);
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.verse-open:hover { background: #1c4b7a; }
+
 .verse-close {
   position: absolute;
   top: 0.75rem;
@@ -968,6 +988,39 @@ button, summary { font: inherit; }
 
 @keyframes verse-pulse {
   50% { opacity: 0.55; }
+}
+
+.devotion-section { margin-top: 2.5rem; }
+
+.devotion-section h2 {
+  margin: 0 0 1rem;
+  color: var(--navy);
+  font-size: 1.25rem;
+  text-align: center;
+}
+
+.devotion-verse { margin-inline: auto; }
+
+.devotion-list { display: grid; gap: 1.75rem; }
+
+.devotion-item h3 {
+  margin: 0 0 0.75rem;
+  font-size: 1.05rem;
+}
+
+.devotion-item > p { margin: 0.75rem 0 0; }
+
+.devotion-audio {
+  overflow: hidden;
+  border-radius: 1rem;
+  background: #f3f4f6;
+}
+
+.devotion-audio iframe {
+  display: block;
+  width: 100%;
+  height: 166px;
+  border: 0;
 }
 
 .contact {

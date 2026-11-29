@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
 
 type VerseData = {
   citation: string;
@@ -11,6 +12,7 @@ type VerseData = {
 };
 
 export function VersePopup() {
+  const navigate = useNavigate();
   const [verse, setVerse] = useState<VerseData | null>(null);
   const [isOpen, setIsOpen] = useState(true);
   const [loading, setLoading] = useState(true);
@@ -88,6 +90,13 @@ export function VersePopup() {
         ) : (
           <p className="verse-missing">Failed to load verse</p>
         )}
+        <button
+          type="button"
+          className="verse-open"
+          onClick={() => void navigate({ to: "/daily-devotion" })}
+        >
+          每日靈修
+        </button>
       </div>
     </div>
   );

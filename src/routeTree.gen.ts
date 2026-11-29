@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as SlugRouteImport } from './routes/$slug'
 import { Route as AdventurerHonorsRouteImport } from './routes/adventurer-honors'
 import { Route as ContactRouteImport } from './routes/contact'
+import { Route as DailyDevotionRouteImport } from './routes/daily-devotion'
 import { Route as NoticeRouteImport } from './routes/notice'
 import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as SignUpRouteImport } from './routes/sign-up'
@@ -63,6 +64,11 @@ const AdventurerHonorsRoute = AdventurerHonorsRouteImport.update({
 const ContactRoute = ContactRouteImport.update({
   id: '/contact',
   path: '/contact',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DailyDevotionRoute = DailyDevotionRouteImport.update({
+  id: '/daily-devotion',
+  path: '/daily-devotion',
   getParentRoute: () => rootRouteImport,
 } as any)
 const NoticeRoute = NoticeRouteImport.update({
@@ -230,6 +236,7 @@ export interface FileRoutesByFullPath {
   '/$slug': typeof SlugRoute
   '/adventurer-honors': typeof AdventurerHonorsRoute
   '/contact': typeof ContactRoute
+  '/daily-devotion': typeof DailyDevotionRoute
   '/notice': typeof NoticeRoute
   '/sign-in': typeof SignInRouteWithChildren
   '/sign-up': typeof SignUpRouteWithChildren
@@ -267,6 +274,7 @@ export interface FileRoutesByTo {
   '/$slug': typeof SlugRoute
   '/adventurer-honors': typeof AdventurerHonorsRoute
   '/contact': typeof ContactRoute
+  '/daily-devotion': typeof DailyDevotionRoute
   '/notice': typeof NoticeRoute
   '/videos': typeof VideosRoute
   '/admin/attendance': typeof AdminAttendanceRoute
@@ -303,6 +311,7 @@ export interface FileRoutesById {
   '/$slug': typeof SlugRoute
   '/adventurer-honors': typeof AdventurerHonorsRoute
   '/contact': typeof ContactRoute
+  '/daily-devotion': typeof DailyDevotionRoute
   '/notice': typeof NoticeRoute
   '/sign-in': typeof SignInRouteWithChildren
   '/sign-up': typeof SignUpRouteWithChildren
@@ -342,6 +351,7 @@ export interface FileRouteTypes {
     | '/$slug'
     | '/adventurer-honors'
     | '/contact'
+    | '/daily-devotion'
     | '/notice'
     | '/sign-in'
     | '/sign-up'
@@ -379,6 +389,7 @@ export interface FileRouteTypes {
     | '/$slug'
     | '/adventurer-honors'
     | '/contact'
+    | '/daily-devotion'
     | '/notice'
     | '/videos'
     | '/admin/attendance'
@@ -414,6 +425,7 @@ export interface FileRouteTypes {
     | '/$slug'
     | '/adventurer-honors'
     | '/contact'
+    | '/daily-devotion'
     | '/notice'
     | '/sign-in'
     | '/sign-up'
@@ -452,6 +464,7 @@ export interface RootRouteChildren {
   SlugRoute: typeof SlugRoute
   AdventurerHonorsRoute: typeof AdventurerHonorsRoute
   ContactRoute: typeof ContactRoute
+  DailyDevotionRoute: typeof DailyDevotionRoute
   NoticeRoute: typeof NoticeRoute
   SignInRoute: typeof SignInRouteWithChildren
   SignUpRoute: typeof SignUpRouteWithChildren
@@ -507,6 +520,13 @@ declare module '@tanstack/react-router' {
       path: '/contact'
       fullPath: '/contact'
       preLoaderRoute: typeof ContactRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/daily-devotion': {
+      id: '/daily-devotion'
+      path: '/daily-devotion'
+      fullPath: '/daily-devotion'
+      preLoaderRoute: typeof DailyDevotionRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/notice': {
@@ -774,6 +794,7 @@ const rootRouteChildren: RootRouteChildren = {
   SlugRoute: SlugRoute,
   AdventurerHonorsRoute: AdventurerHonorsRoute,
   ContactRoute: ContactRoute,
+  DailyDevotionRoute: DailyDevotionRoute,
   NoticeRoute: NoticeRoute,
   SignInRoute: SignInRouteWithChildren,
   SignUpRoute: SignUpRouteWithChildren,
