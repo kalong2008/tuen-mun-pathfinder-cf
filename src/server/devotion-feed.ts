@@ -30,7 +30,7 @@ export function rssEpisodes(xml: string): DevotionEpisode[] {
   });
 }
 
-/** Newest item first, except 2026 靈修一分鐘, whose titles start with MMDD. */
+/** Titles start with MMDD. Playlist order is not the episode date. */
 export function pickDevotionEpisode(
   series: DevotionAudioSeries,
   episodes: DevotionEpisode[],
@@ -38,10 +38,9 @@ export function pickDevotionEpisode(
 ): DevotionEpisode | null {
   switch (series) {
     case "minute":
-      return datedEpisode(episodes, now);
     case "gleaning":
     case "storm":
-      return episodes[0] ?? null;
+      return datedEpisode(episodes, now);
     default: {
       const unreachable: never = series;
       return unreachable;
@@ -132,13 +131,13 @@ function cacheStore(): Cache | null {
   return cachesGlobal?.default ?? null;
 }
 
-function cacheURL(series: DevotionAudioSeries): string {
-  return `https://tuenmunpathfinder.com/internal/devotion-audio/${series}`;
+function cacheURL(series: DevotionAudioSeries, now: Date): string {
+  return `https://tuenmunpathfinder.com/internal/devotion-audio/${series}/${hongKongMonthDay(now)}`;
 }
 
-async function readCache(series: DevotionAudioSeries): Promise<DevotionAudioCard | null> {
+async function readCache(series: DevotionAudioSeries, now: Date): Promise<DevotionAudioCard | null> {
   try {
-    const response = await cacheStore()?.match(cacheURL(series));
+    const response = await cacheStore()?.match(cacheURL(series, now));
     if (!response) return null;
     const body = (await response.json()) as Partial<DevotionAudioCard>;
     if (!body.title || !body.playerUrl?.startsWith("https://w.soundcloud.com/player/")) return null;
@@ -148,10 +147,10 @@ async function readCache(series: DevotionAudioSeries): Promise<DevotionAudioCard
   }
 }
 
-async function writeCache(series: DevotionAudioSeries, card: DevotionAudioCard) {
+async function writeCache(series: DevotionAudioSeries, now: Date, card: DevotionAudioCard) {
   try {
     await cacheStore()?.put(
-      cacheURL(series),
+      cacheURL(series, now),
       Response.json(card, {
         headers: { "cache-control": `public, max-age=${CACHE_SECONDS}` },
       }),
@@ -162,7 +161,8 @@ async function writeCache(series: DevotionAudioSeries, card: DevotionAudioCard) 
 }
 
 async function latestSeries(series: DevotionAudioSeries): Promise<DevotionAudioCard | null> {
-  const cached = await readCache(series);
+  const now = new Date();
+  const cached = await readCache(series, now);
   if (cached) return cached;
   try {
     const response = await fetch(FEEDS[series], {
@@ -170,10 +170,10 @@ async function latestSeries(series: DevotionAudioSeries): Promise<DevotionAudioC
       signal: AbortSignal.timeout(8000),
     });
     if (!response.ok) return null;
-    const episode = pickDevotionEpisode(series, rssEpisodes(await response.text()), new Date());
+    const episode = pickDevotionEpisode(series, rssEpisodes(await response.text()), now);
     if (!episode) return null;
     const card = { title: episode.title, playerUrl: soundCloudPlayerUrl(episode.permalink) };
-    await writeCache(series, card);
+    await writeCache(series, now, card);
     return card;
   } catch (error) {
     console.error(`Failed to load ${series} devotion audio:`, error);
