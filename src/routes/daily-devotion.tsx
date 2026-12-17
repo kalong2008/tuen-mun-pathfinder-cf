@@ -44,9 +44,9 @@ function DailyDevotionPage() {
                 <img src={verse.image} alt="" width={verse.width ?? 640} height={verse.height ?? 640} />
               ) : null}
               {verse.attribution ? <p className="verse-attribution">{verse.attribution}</p> : null}
-              <p className="verse-cite">{verse.citation}</p>
-              <p className="verse-passage">{verse.passage}</p>
-              <p className="verse-version">{verse.version}</p>
+              {verse.citation ? <p className="verse-cite">{verse.citation}</p> : null}
+              {verse.passage ? <p className="verse-passage">{verse.passage}</p> : null}
+              {verse.version ? <p className="verse-version">{verse.version}</p> : null}
             </article>
           ) : (
             <p className="empty">暫時未有今日經文。</p>

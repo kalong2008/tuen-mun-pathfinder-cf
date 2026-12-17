@@ -160,30 +160,47 @@ async function readHtml(url: string): Promise<string> {
   return response.text();
 }
 
+async function fetchBibleComVerse(): Promise<{
+  citation: string;
+  passage: string;
+  image: VerseImage | null;
+} | null> {
+  try {
+    const listing = await readHtml("https://www.bible.com/zh-TW/verse-of-the-day");
+    const usfm = verseUsfm(listing);
+    if (!usfm) {
+      throw new Error("Bible.com verse reference was missing");
+    }
+    const page = await readHtml(`https://www.bible.com/bible/139/${usfm}.RCUV`);
+    const title = decodeHtml(page.match(/<title>([^<]+)<\/title>/)?.[1] ?? "");
+    const citation = title.split(" (RCUV)")[0]?.trim() ?? "";
+    const passage = metaContent(page, "og:description") ?? metaContent(page, "description");
+    if (!citation || !passage) {
+      throw new Error("Bible.com verse text was missing");
+    }
+    return { citation, passage, image: listingImage(listing) };
+  } catch (error) {
+    console.error("Failed to read the Bible.com verse:", error);
+    return null;
+  }
+}
+
 async function fetchTodayVerse() {
-  const listing = await readHtml("https://www.bible.com/zh-TW/verse-of-the-day");
-  const usfm = verseUsfm(listing);
-  if (!usfm) {
-    throw new Error("Bible.com verse reference was missing");
-  }
-  const page = await readHtml(`https://www.bible.com/bible/139/${usfm}.RCUV`);
-  const title = decodeHtml(page.match(/<title>([^<]+)<\/title>/)?.[1] ?? "");
-  const citation = title.split(" (RCUV)")[0]?.trim() ?? "";
-  const passage = metaContent(page, "og:description") ?? metaContent(page, "description");
-  if (!citation || !passage) {
-    throw new Error("Bible.com verse text was missing");
-  }
-  let image = listingImage(listing);
+  const text = await fetchBibleComVerse();
+  let image = text?.image ?? null;
   try {
     image = (await fetchYouVersionImage()) ?? image;
   } catch (error) {
     console.error("Failed to load the YouVersion verse image:", error);
   }
+  if (!text && !image) {
+    throw new Error("Verse of the day was missing");
+  }
   return {
     date: todayUtc(),
-    citation,
-    version: VERSION,
-    passage,
+    citation: text?.citation ?? "",
+    version: text ? VERSION : "",
+    passage: text?.passage ?? "",
     image: image?.image ?? null,
     width: image?.width ?? null,
     height: image?.height ?? null,

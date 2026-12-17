@@ -25,7 +25,7 @@ async function loadVerse(): Promise<VerseOfDay | null> {
   try {
     await ensureVerseOfDay();
     const [verse] = await latestVerses(1);
-    if (!verse?.passage) return null;
+    if (!verse?.passage && !verse?.image) return null;
     return verse;
   } catch (error) {
     console.error("Failed to load the daily verse:", error);

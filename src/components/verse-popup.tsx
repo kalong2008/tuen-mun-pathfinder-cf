@@ -24,7 +24,7 @@ export function VersePopup() {
         const response = await fetch("/api/bible/cached", { signal: controller.signal });
         if (!response.ok) throw new Error(`API error: ${response.status}`);
         const data = (await response.json()) as VerseData & { error?: string };
-        if (data.error || !data.passage) {
+        if (data.error || (!data.passage && !data.image)) {
           setVerse(null);
         } else {
           setVerse(data);
@@ -83,9 +83,9 @@ export function VersePopup() {
               />
             ) : null}
             {verse.attribution ? <p className="verse-attribution">{verse.attribution}</p> : null}
-            <p className="verse-cite">{verse.citation}</p>
-            <p className="verse-passage">{verse.passage}</p>
-            <p className="verse-version">{verse.version}</p>
+            {verse.citation ? <p className="verse-cite">{verse.citation}</p> : null}
+            {verse.passage ? <p className="verse-passage">{verse.passage}</p> : null}
+            {verse.version ? <p className="verse-version">{verse.version}</p> : null}
           </div>
         ) : (
           <p className="verse-missing">Failed to load verse</p>
