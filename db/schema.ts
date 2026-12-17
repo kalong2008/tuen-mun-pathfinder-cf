@@ -143,6 +143,12 @@ export const adventurerHonors = sqliteTable(
   (table) => [uniqueIndex("adventurer_honors_code").on(table.code)],
 );
 
+export const deviceTokens = sqliteTable("device_tokens", {
+  token: text("token").primaryKey(),
+  environment: text("environment").notNull(),
+  updatedAt: text("updated_at").notNull().default(sql`(datetime('now'))`),
+});
+
 export const verseOfDay = sqliteTable("verseOfDay", {
   id: integer("id").primaryKey({ autoIncrement: true }),
   date: text("date").notNull(),

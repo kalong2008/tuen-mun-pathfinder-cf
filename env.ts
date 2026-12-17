@@ -16,4 +16,8 @@ export default defineEnv({
   SOUNDCLOUD_CLIENT_ID: string().optional(),
   SOUNDCLOUD_CLIENT_SECRET: string().optional(),
   YOUTUBE_API_KEY: string().optional(),
+  APNS_KEY_ID: string().optional(),
+  APNS_TEAM_ID: string().optional(),
+  APNS_PRIVATE_KEY: string().optional(),
+  APNS_BUNDLE_ID: string().optional(),
 });

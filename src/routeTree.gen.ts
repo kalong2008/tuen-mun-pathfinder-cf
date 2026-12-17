@@ -19,6 +19,7 @@ import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as SignUpRouteImport } from './routes/sign-up'
 import { Route as VideosRouteImport } from './routes/videos'
 import { Route as AdminAttendanceRouteImport } from './routes/admin/attendance'
+import { Route as AdminNotificationsRouteImport } from './routes/admin/notifications'
 import { Route as ApiAttendanceRouteImport } from './routes/api/attendance'
 import { Route as SignInIndexRouteImport } from './routes/sign-in.index'
 import { Route as SignInSplatRouteImport } from './routes/sign-in.$'
@@ -26,6 +27,7 @@ import { Route as SignUpIndexRouteImport } from './routes/sign-up.index'
 import { Route as SignUpSplatRouteImport } from './routes/sign-up.$'
 import { Route as ApiAppAlbumHighlightsRouteImport } from './routes/api/app/album-highlights'
 import { Route as ApiAppCalendarRouteImport } from './routes/api/app/calendar'
+import { Route as ApiAppDeviceTokenRouteImport } from './routes/api/app/device-token'
 import { Route as ApiAppDevotionAudioRouteImport } from './routes/api/app/devotion-audio'
 import { Route as ApiAppDevotionMinuteRouteImport } from './routes/api/app/devotion-minute'
 import { Route as ApiAppDevotionYoutubeRouteImport } from './routes/api/app/devotion-youtube'
@@ -96,6 +98,11 @@ const AdminAttendanceRoute = AdminAttendanceRouteImport.update({
   path: '/admin/attendance',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminNotificationsRoute = AdminNotificationsRouteImport.update({
+  id: '/admin/notifications',
+  path: '/admin/notifications',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiAttendanceRoute = ApiAttendanceRouteImport.update({
   id: '/api/attendance',
   path: '/api/attendance',
@@ -129,6 +136,11 @@ const ApiAppAlbumHighlightsRoute = ApiAppAlbumHighlightsRouteImport.update({
 const ApiAppCalendarRoute = ApiAppCalendarRouteImport.update({
   id: '/api/app/calendar',
   path: '/api/app/calendar',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAppDeviceTokenRoute = ApiAppDeviceTokenRouteImport.update({
+  id: '/api/app/device-token',
+  path: '/api/app/device-token',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiAppDevotionAudioRoute = ApiAppDevotionAudioRouteImport.update({
@@ -242,6 +254,7 @@ export interface FileRoutesByFullPath {
   '/sign-up': typeof SignUpRouteWithChildren
   '/videos': typeof VideosRoute
   '/admin/attendance': typeof AdminAttendanceRoute
+  '/admin/notifications': typeof AdminNotificationsRoute
   '/api/attendance': typeof ApiAttendanceRoute
   '/sign-in/$': typeof SignInSplatRoute
   '/sign-up/$': typeof SignUpSplatRoute
@@ -249,6 +262,7 @@ export interface FileRoutesByFullPath {
   '/sign-up/': typeof SignUpIndexRoute
   '/api/app/album-highlights': typeof ApiAppAlbumHighlightsRoute
   '/api/app/calendar': typeof ApiAppCalendarRoute
+  '/api/app/device-token': typeof ApiAppDeviceTokenRoute
   '/api/app/devotion-audio': typeof ApiAppDevotionAudioRoute
   '/api/app/devotion-minute': typeof ApiAppDevotionMinuteRoute
   '/api/app/devotion-youtube': typeof ApiAppDevotionYoutubeRoute
@@ -278,6 +292,7 @@ export interface FileRoutesByTo {
   '/notice': typeof NoticeRoute
   '/videos': typeof VideosRoute
   '/admin/attendance': typeof AdminAttendanceRoute
+  '/admin/notifications': typeof AdminNotificationsRoute
   '/api/attendance': typeof ApiAttendanceRoute
   '/sign-in/$': typeof SignInSplatRoute
   '/sign-up/$': typeof SignUpSplatRoute
@@ -285,6 +300,7 @@ export interface FileRoutesByTo {
   '/sign-up': typeof SignUpIndexRoute
   '/api/app/album-highlights': typeof ApiAppAlbumHighlightsRoute
   '/api/app/calendar': typeof ApiAppCalendarRoute
+  '/api/app/device-token': typeof ApiAppDeviceTokenRoute
   '/api/app/devotion-audio': typeof ApiAppDevotionAudioRoute
   '/api/app/devotion-minute': typeof ApiAppDevotionMinuteRoute
   '/api/app/devotion-youtube': typeof ApiAppDevotionYoutubeRoute
@@ -317,6 +333,7 @@ export interface FileRoutesById {
   '/sign-up': typeof SignUpRouteWithChildren
   '/videos': typeof VideosRoute
   '/admin/attendance': typeof AdminAttendanceRoute
+  '/admin/notifications': typeof AdminNotificationsRoute
   '/api/attendance': typeof ApiAttendanceRoute
   '/sign-in/$': typeof SignInSplatRoute
   '/sign-up/$': typeof SignUpSplatRoute
@@ -324,6 +341,7 @@ export interface FileRoutesById {
   '/sign-up/': typeof SignUpIndexRoute
   '/api/app/album-highlights': typeof ApiAppAlbumHighlightsRoute
   '/api/app/calendar': typeof ApiAppCalendarRoute
+  '/api/app/device-token': typeof ApiAppDeviceTokenRoute
   '/api/app/devotion-audio': typeof ApiAppDevotionAudioRoute
   '/api/app/devotion-minute': typeof ApiAppDevotionMinuteRoute
   '/api/app/devotion-youtube': typeof ApiAppDevotionYoutubeRoute
@@ -357,6 +375,7 @@ export interface FileRouteTypes {
     | '/sign-up'
     | '/videos'
     | '/admin/attendance'
+    | '/admin/notifications'
     | '/api/attendance'
     | '/sign-in/$'
     | '/sign-up/$'
@@ -364,6 +383,7 @@ export interface FileRouteTypes {
     | '/sign-up/'
     | '/api/app/album-highlights'
     | '/api/app/calendar'
+    | '/api/app/device-token'
     | '/api/app/devotion-audio'
     | '/api/app/devotion-minute'
     | '/api/app/devotion-youtube'
@@ -393,6 +413,7 @@ export interface FileRouteTypes {
     | '/notice'
     | '/videos'
     | '/admin/attendance'
+    | '/admin/notifications'
     | '/api/attendance'
     | '/sign-in/$'
     | '/sign-up/$'
@@ -400,6 +421,7 @@ export interface FileRouteTypes {
     | '/sign-up'
     | '/api/app/album-highlights'
     | '/api/app/calendar'
+    | '/api/app/device-token'
     | '/api/app/devotion-audio'
     | '/api/app/devotion-minute'
     | '/api/app/devotion-youtube'
@@ -431,6 +453,7 @@ export interface FileRouteTypes {
     | '/sign-up'
     | '/videos'
     | '/admin/attendance'
+    | '/admin/notifications'
     | '/api/attendance'
     | '/sign-in/$'
     | '/sign-up/$'
@@ -438,6 +461,7 @@ export interface FileRouteTypes {
     | '/sign-up/'
     | '/api/app/album-highlights'
     | '/api/app/calendar'
+    | '/api/app/device-token'
     | '/api/app/devotion-audio'
     | '/api/app/devotion-minute'
     | '/api/app/devotion-youtube'
@@ -470,9 +494,11 @@ export interface RootRouteChildren {
   SignUpRoute: typeof SignUpRouteWithChildren
   VideosRoute: typeof VideosRoute
   AdminAttendanceRoute: typeof AdminAttendanceRoute
+  AdminNotificationsRoute: typeof AdminNotificationsRoute
   ApiAttendanceRoute: typeof ApiAttendanceRoute
   ApiAppAlbumHighlightsRoute: typeof ApiAppAlbumHighlightsRoute
   ApiAppCalendarRoute: typeof ApiAppCalendarRoute
+  ApiAppDeviceTokenRoute: typeof ApiAppDeviceTokenRoute
   ApiAppDevotionAudioRoute: typeof ApiAppDevotionAudioRoute
   ApiAppDevotionMinuteRoute: typeof ApiAppDevotionMinuteRoute
   ApiAppDevotionYoutubeRoute: typeof ApiAppDevotionYoutubeRoute
@@ -564,6 +590,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminAttendanceRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/notifications': {
+      id: '/admin/notifications'
+      path: '/admin/notifications'
+      fullPath: '/admin/notifications'
+      preLoaderRoute: typeof AdminNotificationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/attendance': {
       id: '/api/attendance'
       path: '/api/attendance'
@@ -611,6 +644,13 @@ declare module '@tanstack/react-router' {
       path: '/api/app/calendar'
       fullPath: '/api/app/calendar'
       preLoaderRoute: typeof ApiAppCalendarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/app/device-token': {
+      id: '/api/app/device-token'
+      path: '/api/app/device-token'
+      fullPath: '/api/app/device-token'
+      preLoaderRoute: typeof ApiAppDeviceTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/app/devotion-audio': {
@@ -800,9 +840,11 @@ const rootRouteChildren: RootRouteChildren = {
   SignUpRoute: SignUpRouteWithChildren,
   VideosRoute: VideosRoute,
   AdminAttendanceRoute: AdminAttendanceRoute,
+  AdminNotificationsRoute: AdminNotificationsRoute,
   ApiAttendanceRoute: ApiAttendanceRoute,
   ApiAppAlbumHighlightsRoute: ApiAppAlbumHighlightsRoute,
   ApiAppCalendarRoute: ApiAppCalendarRoute,
+  ApiAppDeviceTokenRoute: ApiAppDeviceTokenRoute,
   ApiAppDevotionAudioRoute: ApiAppDevotionAudioRoute,
   ApiAppDevotionMinuteRoute: ApiAppDevotionMinuteRoute,
   ApiAppDevotionYoutubeRoute: ApiAppDevotionYoutubeRoute,
@@ -824,13 +866,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}

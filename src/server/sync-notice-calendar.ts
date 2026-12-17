@@ -10,6 +10,7 @@ import {
 } from "./adventurer-honors";
 import { calendarSourceRows, MEETINGS_WORKSHEET_ID, NOTICES_WORKSHEET_ID, toSyncRows } from "./notice-calendar";
 import { listWorksheetRows } from "./nocoly";
+import { currentVisibleContent, noteContentChanges } from "./app-notifications";
 import {
   albumLinks,
   highlightRows,
@@ -64,6 +65,13 @@ export async function syncNoticeCalendar(): Promise<SiteSyncResult> {
     throw new Error("Nocoly returned no adventurer honors. Kept the existing database.");
   }
 
+  let previousContent: Awaited<ReturnType<typeof currentVisibleContent>> | null = null;
+  try {
+    previousContent = await currentVisibleContent();
+  } catch (error) {
+    console.error("App notification baseline failed.", error);
+  }
+
   const badges = await uploadChangedHonorBadges(honors.honors, honors.badges);
 
   await runStatements([
@@ -89,6 +97,18 @@ export async function syncNoticeCalendar(): Promise<SiteSyncResult> {
 
   if (badges.remaining === 0) {
     await removeStaleHonorBadges(new Set(honors.badges.map((badge) => badge.key)));
+  }
+
+  try {
+    await noteContentChanges(
+      {
+        notices: calendar.notices,
+        albums: links.map((link) => ({ href: link.href, name: link.name })),
+      },
+      previousContent,
+    );
+  } catch (error) {
+    console.error("App notification queue failed.", error);
   }
 
   return {

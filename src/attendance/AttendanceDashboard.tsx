@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Link } from "@tanstack/react-router";
 import { resolveDateRange, type AttendanceGroup, type AttendancePersonGroup } from "./report";
 import "./attendance.css";
 
@@ -532,6 +533,11 @@ export function AttendanceDashboard() {
       <header>
         <p className="text-sm font-medium text-slate-500">Admin</p>
         <h1 className="text-3xl font-bold text-slate-900">Attendance dashboard</h1>
+        <p className="mt-2">
+          <Link to="/admin/notifications" className="text-sm font-medium text-blue-700">
+            發送 App 通知
+          </Link>
+        </p>
       </header>
 
       <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
