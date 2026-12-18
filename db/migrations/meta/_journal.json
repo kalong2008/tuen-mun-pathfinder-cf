@@ -57,6 +57,13 @@
       "when": 1797504589521,
       "tag": "20261217104949_smooth_luminals",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1797584400000,
+      "tag": "20261218090000_devotion_notifications",
+      "breakpoints": true
     }
   ]
 }

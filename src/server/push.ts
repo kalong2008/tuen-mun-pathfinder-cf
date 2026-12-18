@@ -1,6 +1,8 @@
-import { deviceTokens } from "@schema";
+import { appNotifications, deviceTokens } from "@schema";
 import { db, eq } from "void/db";
 import type { NotificationPageId } from "../notifications/pages";
+import type { NotificationTopicId } from "../notifications/topics";
+import { storedTopics } from "../notifications/topics";
 import { serverEnv } from "./worker-env";
 
 const DEFAULT_BUNDLE_ID = "com.tuenmunpathfinder.TuenMunPathfinder";
@@ -10,6 +12,7 @@ export type AppPush = {
   title: string;
   body: string;
   page: NotificationPageId;
+  topic: NotificationTopicId;
   date?: string;
   collapseId?: string;
 };
@@ -17,9 +20,15 @@ export type AppPush = {
 export type PushResult = {
   configured: boolean;
   devices: number;
+  eligible: number;
   sent: number;
   removed: number;
 };
+
+/// The alert was accepted: Apple accepted at least one phone, or nobody had this topic turned on.
+export function pushAccepted(result: PushResult): boolean {
+  return result.configured && (result.sent > 0 || result.eligible === 0);
+}
 
 type ApnsConfig = {
   keyId: string;
@@ -37,20 +46,23 @@ export function apnsConfigured(): boolean {
 export async function broadcast(message: AppPush): Promise<PushResult> {
   const config = apnsConfig();
   const rows = await db.select().from(deviceTokens);
+  const eligible = rows.filter((row) => storedTopics(row.topics).includes(message.topic));
   if (!config) {
-    return { configured: false, devices: rows.length, sent: 0, removed: 0 };
+    return { configured: false, devices: rows.length, eligible: eligible.length, sent: 0, removed: 0 };
   }
 
   let sent = 0;
   let removed = 0;
-  for (const group of chunks(rows, 20)) {
+  for (const group of chunks(eligible, 20)) {
     const results = await Promise.all(group.map((row) => deliver(config, row, message)));
     for (const result of results) {
       if (result === "sent") sent += 1;
       if (result === "removed") removed += 1;
     }
   }
-  return { configured: true, devices: rows.length, sent, removed };
+  const result = { configured: true, devices: rows.length, eligible: eligible.length, sent, removed };
+  if (pushAccepted(result)) await remember(message);
+  return result;
 }
 
 export function cleanDeviceToken(value: unknown): string | null {
@@ -109,6 +121,7 @@ async function deliver(
       },
       page: message.page,
       date: message.date ?? "",
+      topic: message.topic,
     }),
   });
   if (response.ok) return "sent";
@@ -167,6 +180,33 @@ function base64Url(value: string | ArrayBuffer): string {
   let binary = "";
   for (const byte of bytes) binary += String.fromCharCode(byte);
   return btoa(binary).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
+}
+
+async function remember(message: AppPush) {
+  await db
+    .insert(appNotifications)
+    .values({
+      id: notificationID(message),
+      topic: message.topic,
+      title: message.title,
+      body: message.body,
+      page: message.page,
+      date: message.date ?? "",
+      createdAt: new Date().toISOString(),
+    })
+    .onConflictDoNothing();
+}
+
+function notificationID(message: AppPush): string {
+  if (!message.collapseId) return crypto.randomUUID();
+  const raw = `${message.collapseId}:${message.date ?? ""}:${message.title}:${message.body}`;
+  return raw.length <= 180 ? raw : `${message.collapseId}:${hashText(raw)}`;
+}
+
+function hashText(value: string): string {
+  let hash = 5381;
+  for (const char of value) hash = Math.imul(hash, 33) + char.codePointAt(0)!;
+  return (hash >>> 0).toString(16);
 }
 
 function chunks<T>(items: T[], size: number): T[][] {

@@ -34,6 +34,7 @@ import { Route as ApiAppDevotionYoutubeRouteImport } from './routes/api/app/devo
 import { Route as ApiAppHonorsRouteImport } from './routes/api/app/honors'
 import { Route as ApiAppHyperlinksRouteImport } from './routes/api/app/hyperlinks'
 import { Route as ApiAppNoticesRouteImport } from './routes/api/app/notices'
+import { Route as ApiAppNotificationsRouteImport } from './routes/api/app/notifications'
 import { Route as ApiAppVideosRouteImport } from './routes/api/app/videos'
 import { Route as ApiBibleCachedRouteImport } from './routes/api/bible/cached'
 import { Route as ApiSyncNoticeCalendarRouteImport } from './routes/api/sync/notice-calendar'
@@ -173,6 +174,11 @@ const ApiAppNoticesRoute = ApiAppNoticesRouteImport.update({
   path: '/api/app/notices',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAppNotificationsRoute = ApiAppNotificationsRouteImport.update({
+  id: '/api/app/notifications',
+  path: '/api/app/notifications',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiAppVideosRoute = ApiAppVideosRouteImport.update({
   id: '/api/app/videos',
   path: '/api/app/videos',
@@ -269,6 +275,7 @@ export interface FileRoutesByFullPath {
   '/api/app/honors': typeof ApiAppHonorsRouteWithChildren
   '/api/app/hyperlinks': typeof ApiAppHyperlinksRoute
   '/api/app/notices': typeof ApiAppNoticesRoute
+  '/api/app/notifications': typeof ApiAppNotificationsRoute
   '/api/app/videos': typeof ApiAppVideosRoute
   '/api/bible/cached': typeof ApiBibleCachedRoute
   '/api/sync/notice-calendar': typeof ApiSyncNoticeCalendarRoute
@@ -307,6 +314,7 @@ export interface FileRoutesByTo {
   '/api/app/honors': typeof ApiAppHonorsRouteWithChildren
   '/api/app/hyperlinks': typeof ApiAppHyperlinksRoute
   '/api/app/notices': typeof ApiAppNoticesRoute
+  '/api/app/notifications': typeof ApiAppNotificationsRoute
   '/api/app/videos': typeof ApiAppVideosRoute
   '/api/bible/cached': typeof ApiBibleCachedRoute
   '/api/sync/notice-calendar': typeof ApiSyncNoticeCalendarRoute
@@ -348,6 +356,7 @@ export interface FileRoutesById {
   '/api/app/honors': typeof ApiAppHonorsRouteWithChildren
   '/api/app/hyperlinks': typeof ApiAppHyperlinksRoute
   '/api/app/notices': typeof ApiAppNoticesRoute
+  '/api/app/notifications': typeof ApiAppNotificationsRoute
   '/api/app/videos': typeof ApiAppVideosRoute
   '/api/bible/cached': typeof ApiBibleCachedRoute
   '/api/sync/notice-calendar': typeof ApiSyncNoticeCalendarRoute
@@ -390,6 +399,7 @@ export interface FileRouteTypes {
     | '/api/app/honors'
     | '/api/app/hyperlinks'
     | '/api/app/notices'
+    | '/api/app/notifications'
     | '/api/app/videos'
     | '/api/bible/cached'
     | '/api/sync/notice-calendar'
@@ -428,6 +438,7 @@ export interface FileRouteTypes {
     | '/api/app/honors'
     | '/api/app/hyperlinks'
     | '/api/app/notices'
+    | '/api/app/notifications'
     | '/api/app/videos'
     | '/api/bible/cached'
     | '/api/sync/notice-calendar'
@@ -468,6 +479,7 @@ export interface FileRouteTypes {
     | '/api/app/honors'
     | '/api/app/hyperlinks'
     | '/api/app/notices'
+    | '/api/app/notifications'
     | '/api/app/videos'
     | '/api/bible/cached'
     | '/api/sync/notice-calendar'
@@ -505,6 +517,7 @@ export interface RootRouteChildren {
   ApiAppHonorsRoute: typeof ApiAppHonorsRouteWithChildren
   ApiAppHyperlinksRoute: typeof ApiAppHyperlinksRoute
   ApiAppNoticesRoute: typeof ApiAppNoticesRoute
+  ApiAppNotificationsRoute: typeof ApiAppNotificationsRoute
   ApiAppVideosRoute: typeof ApiAppVideosRoute
   ApiBibleCachedRoute: typeof ApiBibleCachedRoute
   ApiSyncNoticeCalendarRoute: typeof ApiSyncNoticeCalendarRoute
@@ -695,6 +708,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAppNoticesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/app/notifications': {
+      id: '/api/app/notifications'
+      path: '/api/app/notifications'
+      fullPath: '/api/app/notifications'
+      preLoaderRoute: typeof ApiAppNotificationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/app/videos': {
       id: '/api/app/videos'
       path: '/api/app/videos'
@@ -851,6 +871,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAppHonorsRoute: ApiAppHonorsRouteWithChildren,
   ApiAppHyperlinksRoute: ApiAppHyperlinksRoute,
   ApiAppNoticesRoute: ApiAppNoticesRoute,
+  ApiAppNotificationsRoute: ApiAppNotificationsRoute,
   ApiAppVideosRoute: ApiAppVideosRoute,
   ApiBibleCachedRoute: ApiBibleCachedRoute,
   ApiSyncNoticeCalendarRoute: ApiSyncNoticeCalendarRoute,

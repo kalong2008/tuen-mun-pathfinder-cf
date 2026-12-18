@@ -147,7 +147,25 @@ export const deviceTokens = sqliteTable("device_tokens", {
   token: text("token").primaryKey(),
   environment: text("environment").notNull(),
   updatedAt: text("updated_at").notNull().default(sql`(datetime('now'))`),
+  /// JSON array of topic ids. The default matches `defaultNotificationTopics`.
+  topics: text("topics")
+    .notNull()
+    .default(`["devotion","notices","schedule","albums","videos","honors","home"]`),
 });
+
+export const appNotifications = sqliteTable(
+  "app_notifications",
+  {
+    id: text("id").primaryKey(),
+    topic: text("topic").notNull(),
+    title: text("title").notNull(),
+    body: text("body").notNull(),
+    page: text("page").notNull(),
+    date: text("date").notNull().default(""),
+    createdAt: text("created_at").notNull(),
+  },
+  (table) => [index("idx_app_notifications_created").on(table.createdAt)],
+);
 
 export const verseOfDay = sqliteTable("verseOfDay", {
   id: integer("id").primaryKey({ autoIncrement: true }),

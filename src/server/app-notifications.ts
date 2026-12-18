@@ -1,7 +1,8 @@
-import { calendarEvents, deviceTokens, hyperlinks, notices, siteSettings } from "@schema";
-import { db, eq } from "void/db";
+import { appNotifications, calendarEvents, deviceTokens, hyperlinks, notices, siteSettings, verseOfDay } from "@schema";
+import { db, desc, eq } from "void/db";
 import type { NotificationPageId } from "../notifications/pages";
-import { apnsConfigured, broadcast } from "./push";
+import { apnsConfigured, broadcast, pushAccepted } from "./push";
+import { ensureVerseOfDay } from "./verse";
 
 const KNOWN_NOTICES = "push.knownNoticeIds";
 const KNOWN_ALBUMS = "push.knownAlbumHrefs";
@@ -9,6 +10,7 @@ const BASELINE = "push.baseline";
 const PENDING_NOTICES = "push.pendingNotices";
 const PENDING_ALBUMS = "push.pendingAlbums";
 const SENT_EVENTS = "push.sentEventKeys";
+const SENT_DEVOTION = "push.sentDevotion";
 
 type NamedItem = { id: string; title: string };
 
@@ -32,17 +34,24 @@ export async function notificationStatus() {
 }
 
 export async function sendStaffNotification(input: { page: NotificationPageId; title: string; body: string }) {
-  const result = await broadcast(input);
+  const result = await broadcast({ ...input, topic: input.page });
   if (!result.configured) {
     return { ok: false as const, error: "尚未設定 Apple 推送憑證。請先在 Worker 加入 APNS_KEY_ID 同 APNS_PRIVATE_KEY。" };
   }
   if (result.devices === 0) {
     return { ok: false as const, error: "未有電話登記通知。請先打開 App 並允許通知。" };
   }
+  if (result.eligible === 0) {
+    return { ok: false as const, error: "未有電話接收這一類通知。" };
+  }
   if (result.sent === 0) {
     return { ok: false as const, error: "通知未能送出。請稍後再試。" };
   }
   return { ok: true as const, sent: result.sent, devices: result.devices };
+}
+
+export async function recentNotifications(limit = 40) {
+  return db.select().from(appNotifications).orderBy(desc(appNotifications.createdAt)).limit(limit);
 }
 
 export async function currentVisibleContent() {
@@ -95,6 +104,7 @@ export async function deliverDueNotifications() {
   await sendPending(PENDING_NOTICES, "notices", "新通告", "有新通告", "auto-notices");
   await sendPending(PENDING_ALBUMS, "albums", "新相簿", "有新相簿", "auto-albums");
   await sendTomorrowEvents();
+  await sendTodayDevotion();
 }
 
 async function sendPending(
@@ -111,9 +121,10 @@ async function sendPending(
     title: pending.length === 1 ? oneTitle : manyTitle,
     body: trimText(rawBody, 120),
     page,
+    topic: page,
     collapseId,
   });
-  if (result.sent > 0) await writeSetting(key, "[]");
+  if (pushAccepted(result)) await writeSetting(key, "[]");
 }
 
 async function sendTomorrowEvents() {
@@ -169,12 +180,44 @@ async function sendTomorrowEvents() {
     title: alert.title,
     body: alert.body,
     page: "schedule",
+    topic: "schedule",
     date: alert.date,
     collapseId: "auto-events",
   });
-  if (!result.configured || (result.sent === 0 && result.devices > 0)) return;
+  if (!pushAccepted(result)) return;
   for (const event of due) sent.add(`${event.date}:${event.key}`);
   await writeSetting(SENT_EVENTS, JSON.stringify([...sent]));
+}
+
+async function sendTodayDevotion() {
+  const today = hongKongDate();
+  if ((await readSetting(SENT_DEVOTION)) === today) return;
+  const result = await broadcast({
+    title: "今日靈修",
+    body: await devotionAlertBody(today),
+    page: "devotion",
+    topic: "devotion",
+    date: today,
+    collapseId: "auto-devotion",
+  });
+  if (!pushAccepted(result)) return;
+  await writeSetting(SENT_DEVOTION, today);
+}
+
+async function devotionAlertBody(today: string): Promise<string> {
+  try {
+    await ensureVerseOfDay();
+    const [verse] = await db
+      .select({ date: verseOfDay.date, citation: verseOfDay.citation })
+      .from(verseOfDay)
+      .orderBy(desc(verseOfDay.id))
+      .limit(1);
+    const citation = verse?.date === today ? verse.citation.trim() : "";
+    if (citation) return trimText(citation, 120);
+  } catch (error) {
+    console.error("Failed to load today's verse for the devotion alert:", error);
+  }
+  return "打開 App 睇今日經文同靈修。";
 }
 
 function eventAlert(events: StartingEvent[]) {
