@@ -1,7 +1,7 @@
 import { deviceTokens } from "@schema";
 import { db, eq } from "void/db";
-import { env } from "void/env";
 import type { NotificationPageId } from "../notifications/pages";
+import { serverEnv } from "./worker-env";
 
 const DEFAULT_BUNDLE_ID = "com.tuenmunpathfinder.TuenMunPathfinder";
 const DEFAULT_TEAM_ID = "FB3N5YMB38";
@@ -66,14 +66,14 @@ export function cleanDeviceEnvironment(value: unknown): "sandbox" | "production"
 }
 
 function apnsConfig(): ApnsConfig | null {
-  const keyId = env.APNS_KEY_ID?.trim() ?? "";
-  const privateKey = normalizeKey(env.APNS_PRIVATE_KEY ?? "");
+  const keyId = serverEnv("APNS_KEY_ID")?.trim() ?? "";
+  const privateKey = normalizeKey(serverEnv("APNS_PRIVATE_KEY") ?? "");
   if (!keyId || !privateKey.includes("BEGIN PRIVATE KEY")) return null;
   return {
     keyId,
-    teamId: env.APNS_TEAM_ID?.trim() || DEFAULT_TEAM_ID,
+    teamId: serverEnv("APNS_TEAM_ID")?.trim() || DEFAULT_TEAM_ID,
     privateKey,
-    bundleId: env.APNS_BUNDLE_ID?.trim() || DEFAULT_BUNDLE_ID,
+    bundleId: serverEnv("APNS_BUNDLE_ID")?.trim() || DEFAULT_BUNDLE_ID,
   };
 }
 

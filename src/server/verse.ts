@@ -1,6 +1,6 @@
 import { verseOfDay } from "@schema";
 import { db, desc, eq } from "void/db";
-import { env } from "void/env";
+import { serverEnv } from "./worker-env";
 
 export type VerseOfDay = {
   citation: string;
@@ -101,7 +101,7 @@ let reportedMissingAppKey = false;
 let imageUpgradeSkippedOn = "";
 
 async function youVersionGet(path: string): Promise<Response | null> {
-  const appKey = env.YVP_APP_KEY?.trim();
+  const appKey = serverEnv("YVP_APP_KEY")?.trim();
   if (!appKey) {
     if (!reportedMissingAppKey) {
       reportedMissingAppKey = true;
@@ -211,7 +211,7 @@ async function fetchTodayVerse() {
 async function upgradeVerseImage(id: number, today: string): Promise<void> {
   try {
     const image = await fetchYouVersionImage();
-    if (!env.YVP_APP_KEY?.trim()) return;
+    if (!serverEnv("YVP_APP_KEY")?.trim()) return;
     if (!image) {
       imageUpgradeSkippedOn = today;
       return;

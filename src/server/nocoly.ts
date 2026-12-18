@@ -1,4 +1,4 @@
-import { env } from "void/env";
+import { serverEnv } from "./worker-env";
 
 const NOCOLY_API = "https://www.nocoly.com/api/v3";
 
@@ -13,8 +13,8 @@ async function nocolyRequest(path: string, init?: RequestInit): Promise<NocolyPa
   if (!headers.has("Content-Type") && init?.body) {
     headers.set("Content-Type", "application/json");
   }
-  headers.set("HAP-Appkey", env.NOCOLY_APP_KEY);
-  headers.set("HAP-Sign", env.NOCOLY_SIGN);
+  headers.set("HAP-Appkey", serverEnv("NOCOLY_APP_KEY") ?? "");
+  headers.set("HAP-Sign", serverEnv("NOCOLY_SIGN") ?? "");
 
   let response: Response;
   try {

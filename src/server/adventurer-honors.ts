@@ -1,9 +1,9 @@
 import { adventurerHonors } from "@schema";
 import { db } from "void/db";
-import { env } from "void/env";
 import { storage } from "void/storage";
 import { canvaDesignIdFromText } from "../honors/lib/canva-id";
 import { listWorksheetControls } from "./nocoly";
+import { serverEnv } from "./worker-env";
 
 export const HONORS_WORKSHEET_ID = "6ae7d211cf693fce891c5256";
 export const HONORS_VIEW_ID = "6ae7d211cf693fce891c525a";
@@ -244,8 +244,8 @@ export async function uploadChangedHonorBadges(
   const pending = badges.filter((badge) => previous.get(badge.code) !== badge.source);
   const batch = pending.slice(0, BADGE_UPLOAD_BATCH);
   const headers = new Headers();
-  headers.set("HAP-Appkey", env.NOCOLY_APP_KEY);
-  headers.set("HAP-Sign", env.NOCOLY_SIGN);
+  headers.set("HAP-Appkey", serverEnv("NOCOLY_APP_KEY") ?? "");
+  headers.set("HAP-Sign", serverEnv("NOCOLY_SIGN") ?? "");
   const uploaded = new Set<string>();
 
   try {
