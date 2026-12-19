@@ -14,6 +14,7 @@ export type AppPush = {
   page: NotificationPageId;
   topic: NotificationTopicId;
   date?: string;
+  item?: string;
   collapseId?: string;
 };
 
@@ -121,6 +122,7 @@ async function deliver(
       },
       page: message.page,
       date: message.date ?? "",
+      item: message.item ?? "",
       topic: message.topic,
     }),
   });
@@ -192,6 +194,7 @@ async function remember(message: AppPush) {
       body: message.body,
       page: message.page,
       date: message.date ?? "",
+      item: message.item ?? "",
       createdAt: new Date().toISOString(),
     })
     .onConflictDoNothing();

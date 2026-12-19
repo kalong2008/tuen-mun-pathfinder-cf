@@ -1,8 +1,10 @@
 import { appNotifications, calendarEvents, deviceTokens, hyperlinks, notices, siteSettings, verseOfDay } from "@schema";
 import { db, desc, eq } from "void/db";
 import type { NotificationPageId } from "../notifications/pages";
+import { latestDevotionAudio } from "./devotion-feed";
 import { apnsConfigured, broadcast, pushAccepted } from "./push";
 import { ensureVerseOfDay } from "./verse";
+import { latestYouTubeDevotions } from "./youtube";
 
 const KNOWN_NOTICES = "push.knownNoticeIds";
 const KNOWN_ALBUMS = "push.knownAlbumHrefs";
@@ -101,8 +103,8 @@ export async function noteContentChanges(
 
 export async function deliverDueNotifications() {
   if (!apnsConfigured()) return;
-  await sendPending(PENDING_NOTICES, "notices", "新通告", "有新通告", "auto-notices");
-  await sendPending(PENDING_ALBUMS, "albums", "新相簿", "有新相簿", "auto-albums");
+  await sendPending(PENDING_NOTICES, "notices", "新通告", "auto-notice", (item) => item.id);
+  await sendPending(PENDING_ALBUMS, "albums", "新相簿", "auto-album", (item) => albumSlug(item.id));
   await sendTomorrowEvents();
   await sendTodayDevotion();
 }
@@ -110,21 +112,26 @@ export async function deliverDueNotifications() {
 async function sendPending(
   key: string,
   page: NotificationPageId,
-  oneTitle: string,
-  manyTitle: string,
-  collapseId: string,
+  kind: string,
+  collapsePrefix: string,
+  itemOf: (item: NamedItem) => string,
 ) {
   const pending = readNamed(await readSetting(key));
   if (pending.length === 0) return;
-  const rawBody = pending.length === 1 ? pending[0].title : listNames(pending.map((item) => item.title));
-  const result = await broadcast({
-    title: pending.length === 1 ? oneTitle : manyTitle,
-    body: trimText(rawBody, 120),
-    page,
-    topic: page,
-    collapseId,
-  });
-  if (pushAccepted(result)) await writeSetting(key, "[]");
+  const remaining: NamedItem[] = [];
+  for (const item of pending) {
+    const target = itemOf(item);
+    const result = await broadcast({
+      title: trimText(item.title, 60),
+      body: kind,
+      page,
+      topic: page,
+      item: target,
+      collapseId: collapseId(collapsePrefix, target),
+    });
+    if (!pushAccepted(result)) remaining.push(item);
+  }
+  await writeSetting(key, JSON.stringify(remaining));
 }
 
 async function sendTomorrowEvents() {
@@ -175,17 +182,19 @@ async function sendTomorrowEvents() {
     return;
   }
 
-  const alert = eventAlert(due);
-  const result = await broadcast({
-    title: alert.title,
-    body: alert.body,
-    page: "schedule",
-    topic: "schedule",
-    date: alert.date,
-    collapseId: "auto-events",
-  });
-  if (!pushAccepted(result)) return;
-  for (const event of due) sent.add(`${event.date}:${event.key}`);
+  for (const event of due) {
+    const alert = eventAlert(event);
+    const result = await broadcast({
+      title: alert.title,
+      body: alert.body,
+      page: "schedule",
+      topic: "schedule",
+      date: event.date,
+      item: event.key,
+      collapseId: collapseId("auto-event", `${event.date}:${event.key}`),
+    });
+    if (pushAccepted(result)) sent.add(`${event.date}:${event.key}`);
+  }
   await writeSetting(SENT_EVENTS, JSON.stringify([...sent]));
 }
 
@@ -205,31 +214,50 @@ async function sendTodayDevotion() {
 }
 
 async function devotionAlertBody(today: string): Promise<string> {
+  const parts: string[] = [];
   try {
     await ensureVerseOfDay();
     const [verse] = await db
-      .select({ date: verseOfDay.date, citation: verseOfDay.citation })
+      .select({ date: verseOfDay.date, citation: verseOfDay.citation, passage: verseOfDay.passage })
       .from(verseOfDay)
       .orderBy(desc(verseOfDay.id))
       .limit(1);
-    const citation = verse?.date === today ? verse.citation.trim() : "";
-    if (citation) return trimText(citation, 120);
+    if (verse?.date === today) {
+      const citation = verse.citation.trim();
+      const passage = verse.passage.trim();
+      if (citation) parts.push(citation);
+      if (passage) parts.push(passage);
+    }
   } catch (error) {
     console.error("Failed to load today's verse for the devotion alert:", error);
   }
-  return "打開 App 睇今日經文同靈修。";
+  try {
+    const audio = await latestDevotionAudio();
+    const titles = [audio.minute?.title, audio.gleaning?.title, audio.storm?.title]
+      .map((title) => title?.trim() ?? "")
+      .filter(Boolean);
+    if (titles.length > 0) parts.push(titles.join("、"));
+  } catch (error) {
+    console.error("Failed to load today's devotion audio for the alert:", error);
+  }
+  try {
+    const videos = await latestYouTubeDevotions();
+    const titles = [videos.minute?.title, videos.storm?.title, videos.gleaning?.title]
+      .map((title) => title?.trim() ?? "")
+      .filter(Boolean);
+    if (titles.length > 0) parts.push(titles.join("、"));
+  } catch (error) {
+    console.error("Failed to load today's devotion videos for the alert:", error);
+  }
+  if (parts.length === 0) return "打開 App 睇今日經文同靈修。";
+  return trimText(parts.join("\n"), 180);
 }
 
-function eventAlert(events: StartingEvent[]) {
-  const date = events[0]?.date ?? "";
-  if (events.length === 1) {
-    const event = events[0];
-    const when = clockRange(event.startTime, event.endTime);
-    const place = event.location.trim();
-    const body = [when, place].filter(Boolean).join("　") || "打開 App 睇活動詳情。";
-    return { title: `明天：${trimText(event.title, 60)}`, body, date };
-  }
-  return { title: "明天有活動", body: trimText(listNames(events.map((event) => event.title)), 120), date };
+function eventAlert(event: StartingEvent) {
+  const when = clockRange(event.startTime, event.endTime);
+  const place = event.location.trim();
+  const body = [when, place].filter(Boolean).join("　") || "打開 App 睇活動詳情。";
+  return { title: `明天：${trimText(event.title, 60)}`, body };
 }
 
 function visibleNotices(notices: ContentSnapshot["notices"], year: number): NamedItem[] {
@@ -250,6 +278,22 @@ function visibleAlbums(albums: ContentSnapshot["albums"]): NamedItem[] {
   });
 }
 
+function albumSlug(href: string): string {
+  return href.trim().replace(/^\/+/, "");
+}
+
+function collapseId(prefix: string, item: string): string {
+  const raw = `${prefix}:${item}`;
+  if (new TextEncoder().encode(raw).length <= 64) return raw;
+  return `${prefix}:${hashText(raw)}`;
+}
+
+function hashText(value: string): string {
+  let hash = 5381;
+  for (const char of value) hash = Math.imul(hash, 33) + char.codePointAt(0)!;
+  return (hash >>> 0).toString(16);
+}
+
 async function mergePending(key: string, items: NamedItem[]) {
   const current = readNamed(await readSetting(key));
   const seen = new Set(current.map((item) => item.id));
@@ -260,12 +304,6 @@ async function mergePending(key: string, items: NamedItem[]) {
     next.push(item);
   }
   await writeSetting(key, JSON.stringify(next));
-}
-
-function listNames(names: string[]): string {
-  const clean = names.map((name) => name.trim()).filter(Boolean);
-  if (clean.length <= 3) return clean.join("、");
-  return `${clean.slice(0, 3).join("、")}等 ${clean.length} 項`;
 }
 
 function trimText(value: string, limit: number): string {

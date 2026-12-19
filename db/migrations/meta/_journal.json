@@ -64,6 +64,13 @@
       "when": 1797584400000,
       "tag": "20261218090000_devotion_notifications",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1797683692649,
+      "tag": "20261219123452_blue_wallop",
+      "breakpoints": true
     }
   ]
 }

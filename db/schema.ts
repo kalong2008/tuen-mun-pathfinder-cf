@@ -150,7 +150,7 @@ export const deviceTokens = sqliteTable("device_tokens", {
   /// JSON array of topic ids. The default matches `defaultNotificationTopics`.
   topics: text("topics")
     .notNull()
-    .default(`["devotion","notices","schedule","albums","videos","honors","home"]`),
+    .default(`["devotion","notices","schedule","albums","videos","home"]`),
 });
 
 export const appNotifications = sqliteTable(
@@ -162,6 +162,7 @@ export const appNotifications = sqliteTable(
     body: text("body").notNull(),
     page: text("page").notNull(),
     date: text("date").notNull().default(""),
+    item: text("item").notNull().default(""),
     createdAt: text("created_at").notNull(),
   },
   (table) => [index("idx_app_notifications_created").on(table.createdAt)],

@@ -4,7 +4,6 @@ export const notificationTopics = [
   { id: "schedule", label: "日程" },
   { id: "albums", label: "相簿" },
   { id: "videos", label: "影片" },
-  { id: "honors", label: "榮譽" },
   { id: "home", label: "其他" },
 ] as const;
 
