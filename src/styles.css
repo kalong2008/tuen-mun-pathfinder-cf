@@ -632,6 +632,7 @@ button, summary { font: inherit; }
   width: 100%;
   margin: 0 auto;
   padding: 1rem;
+  flex-wrap: wrap;
 }
 
 .footer-brand {
@@ -654,9 +655,54 @@ button, summary { font: inherit; }
 
 .footer-name span { white-space: nowrap; }
 
+.footer-end {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 1rem;
+}
+
+.footer-privacy {
+  color: var(--muted);
+  font-size: 0.75rem;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.footer-privacy:hover { color: var(--ink); }
+
 .social { display: flex; flex: none; gap: 0.75rem; }
 
 .social a { display: flex; color: var(--ink); }
+
+.privacy { max-width: 48rem; }
+
+.privacy-meta { margin: -1rem 0 1.5rem; color: var(--muted); text-align: center; }
+
+.privacy h2 {
+  margin: 2rem 0 0.75rem;
+  font-size: 1.25rem;
+}
+
+.privacy h3 {
+  margin: 1.25rem 0 0.5rem;
+  font-size: 1.05rem;
+}
+
+.privacy p,
+.privacy li { color: #1f2937; }
+
+.privacy ul { margin: 0.5rem 0 0; padding-left: 1.25rem; }
+
+.privacy li + li { margin-top: 0.35rem; }
+
+.privacy a { color: #1d4ed8; }
+
+.privacy-en {
+  margin-top: 3rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--line);
+}
 
 @media (min-width: 768px) {
   .split { grid-template-columns: 1fr 1fr; }

@@ -151,10 +151,15 @@ export function Shell({ children }: { children: ReactNode }) {
               <span>基督復臨安息日會屯門教會</span>
             </span>
           </Link>
-          <div className="social">
-            <a href="https://www.instagram.com/tuenmunpathfinder/" aria-label="Instagram">
-              <InstagramIcon />
-            </a>
+          <div className="footer-end">
+            <Link to="/privacy" className="footer-privacy">
+              私隱政策
+            </Link>
+            <div className="social">
+              <a href="https://www.instagram.com/tuenmunpathfinder/" aria-label="Instagram">
+                <InstagramIcon />
+              </a>
+            </div>
           </div>
         </div>
       </footer>

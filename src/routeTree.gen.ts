@@ -15,6 +15,7 @@ import { Route as AdventurerHonorsRouteImport } from './routes/adventurer-honors
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as DailyDevotionRouteImport } from './routes/daily-devotion'
 import { Route as NoticeRouteImport } from './routes/notice'
+import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as SignUpRouteImport } from './routes/sign-up'
 import { Route as VideosRouteImport } from './routes/videos'
@@ -77,6 +78,11 @@ const DailyDevotionRoute = DailyDevotionRouteImport.update({
 const NoticeRoute = NoticeRouteImport.update({
   id: '/notice',
   path: '/notice',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SignInRoute = SignInRouteImport.update({
@@ -256,6 +262,7 @@ export interface FileRoutesByFullPath {
   '/contact': typeof ContactRoute
   '/daily-devotion': typeof DailyDevotionRoute
   '/notice': typeof NoticeRoute
+  '/privacy': typeof PrivacyRoute
   '/sign-in': typeof SignInRouteWithChildren
   '/sign-up': typeof SignUpRouteWithChildren
   '/videos': typeof VideosRoute
@@ -297,6 +304,7 @@ export interface FileRoutesByTo {
   '/contact': typeof ContactRoute
   '/daily-devotion': typeof DailyDevotionRoute
   '/notice': typeof NoticeRoute
+  '/privacy': typeof PrivacyRoute
   '/videos': typeof VideosRoute
   '/admin/attendance': typeof AdminAttendanceRoute
   '/admin/notifications': typeof AdminNotificationsRoute
@@ -337,6 +345,7 @@ export interface FileRoutesById {
   '/contact': typeof ContactRoute
   '/daily-devotion': typeof DailyDevotionRoute
   '/notice': typeof NoticeRoute
+  '/privacy': typeof PrivacyRoute
   '/sign-in': typeof SignInRouteWithChildren
   '/sign-up': typeof SignUpRouteWithChildren
   '/videos': typeof VideosRoute
@@ -380,6 +389,7 @@ export interface FileRouteTypes {
     | '/contact'
     | '/daily-devotion'
     | '/notice'
+    | '/privacy'
     | '/sign-in'
     | '/sign-up'
     | '/videos'
@@ -421,6 +431,7 @@ export interface FileRouteTypes {
     | '/contact'
     | '/daily-devotion'
     | '/notice'
+    | '/privacy'
     | '/videos'
     | '/admin/attendance'
     | '/admin/notifications'
@@ -460,6 +471,7 @@ export interface FileRouteTypes {
     | '/contact'
     | '/daily-devotion'
     | '/notice'
+    | '/privacy'
     | '/sign-in'
     | '/sign-up'
     | '/videos'
@@ -502,6 +514,7 @@ export interface RootRouteChildren {
   ContactRoute: typeof ContactRoute
   DailyDevotionRoute: typeof DailyDevotionRoute
   NoticeRoute: typeof NoticeRoute
+  PrivacyRoute: typeof PrivacyRoute
   SignInRoute: typeof SignInRouteWithChildren
   SignUpRoute: typeof SignUpRouteWithChildren
   VideosRoute: typeof VideosRoute
@@ -573,6 +586,13 @@ declare module '@tanstack/react-router' {
       path: '/notice'
       fullPath: '/notice'
       preLoaderRoute: typeof NoticeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/sign-in': {
@@ -856,6 +876,7 @@ const rootRouteChildren: RootRouteChildren = {
   ContactRoute: ContactRoute,
   DailyDevotionRoute: DailyDevotionRoute,
   NoticeRoute: NoticeRoute,
+  PrivacyRoute: PrivacyRoute,
   SignInRoute: SignInRouteWithChildren,
   SignUpRoute: SignUpRouteWithChildren,
   VideosRoute: VideosRoute,
@@ -887,3 +908,13 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
