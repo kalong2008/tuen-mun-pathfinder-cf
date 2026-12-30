@@ -45,19 +45,28 @@ export function apnsConfigured(): boolean {
   return apnsConfig() !== null;
 }
 
+export function fcmConfigured(): boolean {
+  return fcmConfig() !== null;
+}
+
+export function pushConfigured(): boolean {
+  return apnsConfigured() || fcmConfigured();
+}
+
 export async function broadcast(message: AppPush): Promise<PushResult> {
-  const config = apnsConfig();
+  const apns = apnsConfig();
+  const fcm = fcmConfig();
   const rows = await db.select().from(deviceTokens);
   const wanted = message.topics ?? (message.topic === "schedule" ? (["schedulePathfinder", "scheduleAdventurer"] as const) : [message.topic]);
   const eligible = rows.filter((row) => wanted.some((topic) => storedTopics(row.topics).includes(topic)));
-  if (!config) {
+  if (!apns && !fcm) {
     return { configured: false, devices: rows.length, eligible: eligible.length, sent: 0, removed: 0 };
   }
 
   let sent = 0;
   let removed = 0;
   for (const group of chunks(eligible, 20)) {
-    const results = await Promise.all(group.map((row) => deliver(config, row, message)));
+    const results = await Promise.all(group.map((row) => deliver(apns, fcm, row, message)));
     for (const result of results) {
       if (result === "sent") sent += 1;
       if (result === "removed") removed += 1;
@@ -68,15 +77,20 @@ export async function broadcast(message: AppPush): Promise<PushResult> {
   return result;
 }
 
-export function cleanDeviceToken(value: unknown): string | null {
+export function cleanDeviceToken(value: unknown, environment?: string | null): string | null {
   if (typeof value !== "string") return null;
-  const token = value.trim().toLowerCase();
-  if (!/^[0-9a-f]{64,200}$/.test(token)) return null;
-  return token;
+  const token = value.trim();
+  if (environment === "android") {
+    if (!/^[A-Za-z0-9_-]{16,200}$/.test(token)) return null;
+    return token;
+  }
+  const apple = token.toLowerCase();
+  if (!/^[0-9a-f]{64,200}$/.test(apple)) return null;
+  return apple;
 }
 
-export function cleanDeviceEnvironment(value: unknown): "sandbox" | "production" | null {
-  if (value === "sandbox" || value === "production") return value;
+export function cleanDeviceEnvironment(value: unknown): "sandbox" | "production" | "android" | null {
+  if (value === "sandbox" || value === "production" || value === "android") return value;
   return null;
 }
 
@@ -99,11 +113,31 @@ function normalizeKey(value: string): string {
   return `-----BEGIN PRIVATE KEY-----\n${trimmed}\n-----END PRIVATE KEY-----`;
 }
 
+type FcmConfig = {
+  projectId: string;
+  clientEmail: string;
+  privateKey: string;
+};
+
+let cachedFcmAccess: { value: string; expiresAt: number } | null = null;
+
+function fcmConfig(): FcmConfig | null {
+  const clientEmail = serverEnv("FCM_CLIENT_EMAIL")?.trim() ?? "";
+  const privateKey = normalizeKey(serverEnv("FCM_PRIVATE_KEY") ?? "");
+  const projectId = serverEnv("FCM_PROJECT_ID")?.trim() || "tuen-mun-pathfinder-android";
+  if (!clientEmail || !privateKey.includes("BEGIN PRIVATE KEY")) return null;
+  return { projectId, clientEmail, privateKey };
+}
+
 async function deliver(
-  config: ApnsConfig,
+  apns: ApnsConfig | null,
+  fcm: FcmConfig | null,
   row: { token: string; environment: string },
   message: AppPush,
 ): Promise<"sent" | "removed" | "failed"> {
+  if (row.environment === "android") return deliverFcm(fcm, row.token, message);
+  if (!apns) return "failed";
+  const config = apns;
   const host = row.environment === "sandbox" ? "https://api.sandbox.push.apple.com" : "https://api.push.apple.com";
   const headers: Record<string, string> = {
     authorization: `bearer ${await jwt(config)}`,
@@ -146,6 +180,109 @@ async function apnsReason(response: Response): Promise<string> {
   } catch {
     return "";
   }
+}
+
+async function deliverFcm(
+  config: FcmConfig | null,
+  fid: string,
+  message: AppPush,
+): Promise<"sent" | "removed" | "failed"> {
+  if (!config) return "failed";
+  const response = await fetch(`https://fcm.googleapis.com/v1/projects/${config.projectId}/messages:send`, {
+    method: "POST",
+    headers: {
+      authorization: `Bearer ${await fcmAccessToken(config)}`,
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({
+      message: {
+        fid,
+        notification: { title: message.title, body: message.body },
+        data: {
+          page: message.page,
+          date: message.date ?? "",
+          item: message.item ?? "",
+          topic: message.topic,
+          title: message.title,
+          body: message.body,
+        },
+        android: {
+          priority: "HIGH",
+          notification: {
+            channel_id: "club",
+            sound: "default",
+          },
+        },
+      },
+    }),
+  });
+  if (response.ok) return "sent";
+
+  const reason = await fcmReason(response);
+  if (response.status === 404 || reason === "UNREGISTERED" || reason === "NOT_FOUND") {
+    await db.delete(deviceTokens).where(eq(deviceTokens.token, fid));
+    return "removed";
+  }
+  console.error(`FCM ${response.status}: ${reason || "unknown"}`);
+  return "failed";
+}
+
+async function fcmReason(response: Response): Promise<string> {
+  try {
+    const body = (await response.json()) as { error?: { status?: unknown; message?: unknown } };
+    if (typeof body.error?.status === "string") return body.error.status;
+    return typeof body.error?.message === "string" ? body.error.message : "";
+  } catch {
+    return "";
+  }
+}
+
+async function fcmAccessToken(config: FcmConfig): Promise<string> {
+  const now = Math.floor(Date.now() / 1000);
+  if (cachedFcmAccess && cachedFcmAccess.expiresAt > now + 60) return cachedFcmAccess.value;
+
+  const assertion = await googleJwt(config, now);
+  const response = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
+      assertion,
+    }),
+  });
+  const body = (await response.json()) as { access_token?: unknown; expires_in?: unknown };
+  if (!response.ok || typeof body.access_token !== "string") {
+    throw new Error("FCM access token failed");
+  }
+  const expiresIn = typeof body.expires_in === "number" ? body.expires_in : 3600;
+  cachedFcmAccess = { value: body.access_token, expiresAt: now + expiresIn };
+  return body.access_token;
+}
+
+async function googleJwt(config: FcmConfig, now: number): Promise<string> {
+  const header = base64Url(JSON.stringify({ alg: "RS256", typ: "JWT" }));
+  const payload = base64Url(
+    JSON.stringify({
+      iss: config.clientEmail,
+      scope: "https://www.googleapis.com/auth/firebase.messaging",
+      aud: "https://oauth2.googleapis.com/token",
+      iat: now,
+      exp: now + 3600,
+    }),
+  );
+  const key = await crypto.subtle.importKey(
+    "pkcs8",
+    pemToDer(config.privateKey),
+    { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const signature = await crypto.subtle.sign(
+    "RSASSA-PKCS1-v1_5",
+    key,
+    new TextEncoder().encode(`${header}.${payload}`),
+  );
+  return `${header}.${payload}.${base64Url(signature)}`;
 }
 
 async function jwt(config: ApnsConfig): Promise<string> {

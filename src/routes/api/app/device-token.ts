@@ -12,8 +12,8 @@ export const Route = createFileRoute("/api/app/device-token")({
         const body = (await request.json().catch(() => null)) as
           | { token?: unknown; environment?: unknown; topics?: unknown }
           | null;
-        const token = cleanDeviceToken(body?.token);
         const environment = cleanDeviceEnvironment(body?.environment);
+        const token = cleanDeviceToken(body?.token, environment);
         if (!token || !environment) {
           return clubJson({ ok: false, error: "Invalid device token." }, 400);
         }

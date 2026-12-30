@@ -3,7 +3,7 @@ import { db, desc, eq } from "void/db";
 import type { NotificationPageId } from "../notifications/pages";
 import { scheduleTopics } from "../notifications/topics";
 import { latestDevotionAudio } from "./devotion-feed";
-import { apnsConfigured, broadcast, pushAccepted } from "./push";
+import { broadcast, pushAccepted, pushConfigured } from "./push";
 import { ensureVerseOfDay } from "./verse";
 import { latestYouTubeDevotions } from "./youtube";
 
@@ -37,7 +37,7 @@ type StartingEvent = {
 
 export async function notificationStatus() {
   const devices = await db.select({ token: deviceTokens.token }).from(deviceTokens);
-  return { configured: apnsConfigured(), devices: devices.length };
+  return { configured: pushConfigured(), devices: devices.length };
 }
 
 export async function sendStaffNotification(input: { page: NotificationPageId; title: string; body: string }) {
@@ -47,7 +47,7 @@ export async function sendStaffNotification(input: { page: NotificationPageId; t
       : { ...input, topic: input.page },
   );
   if (!result.configured) {
-    return { ok: false as const, error: "尚未設定 Apple 推送憑證。請先在 Worker 加入 APNS_KEY_ID 同 APNS_PRIVATE_KEY。" };
+    return { ok: false as const, error: "尚未設定推送憑證。請先在 Worker 加入 Apple 或 Firebase 推送憑證。" };
   }
   if (result.devices === 0) {
     return { ok: false as const, error: "未有電話登記通知。請先打開 App 並允許通知。" };
@@ -127,7 +127,7 @@ export async function noteContentChanges(
 }
 
 export async function deliverDueNotifications() {
-  if (!apnsConfigured()) return;
+  if (!pushConfigured()) return;
   await sendPending(PENDING_NOTICES, "notices", "新通告更新", "auto-notice", (item) => item.id);
   await sendPending(PENDING_ALBUMS, "albums", "新相簿更新", "auto-album", (item) => albumSlug(item.id));
   await sendPending(PENDING_VIDEOS, "videos", "新影片更新", "auto-video", (item) => item.id);

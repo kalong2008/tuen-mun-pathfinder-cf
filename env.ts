@@ -20,4 +20,7 @@ export default defineEnv({
   APNS_TEAM_ID: string().optional(),
   APNS_PRIVATE_KEY: string().optional(),
   APNS_BUNDLE_ID: string().optional(),
+  FCM_PROJECT_ID: string().optional(),
+  FCM_CLIENT_EMAIL: string().optional(),
+  FCM_PRIVATE_KEY: string().optional(),
 });

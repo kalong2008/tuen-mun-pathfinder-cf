@@ -106,7 +106,7 @@ function NotificationForm({ configured, devices }: { configured: boolean; device
       </p>
       {configured ? null : (
         <p className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-          尚未設定 Apple 推送憑證。電話可以登記，但通知未能送出。
+          尚未設定推送憑證。電話可以登記，但通知未能送出。
         </p>
       )}
       <form onSubmit={submit} className="mt-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
