@@ -104,6 +104,7 @@ export async function syncNoticeCalendar(): Promise<SiteSyncResult> {
       {
         notices: calendar.notices,
         albums: links.map((link) => ({ href: link.href, name: link.name })),
+        videos: videoList.map((video) => ({ id: video.id, title: video.title })),
       },
       previousContent,
     );

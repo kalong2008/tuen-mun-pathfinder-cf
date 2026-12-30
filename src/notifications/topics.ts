@@ -1,7 +1,8 @@
 export const notificationTopics = [
   { id: "devotion", label: "靈修" },
   { id: "notices", label: "通告" },
-  { id: "schedule", label: "日程" },
+  { id: "schedulePathfinder", label: "日程（前鋒會）" },
+  { id: "scheduleAdventurer", label: "日程（幼鋒會）" },
   { id: "albums", label: "相簿" },
   { id: "videos", label: "影片" },
   { id: "home", label: "其他" },
@@ -11,7 +12,7 @@ export type NotificationTopicId = (typeof notificationTopics)[number]["id"];
 
 export const defaultNotificationTopics: NotificationTopicId[] = notificationTopics.map((topic) => topic.id);
 
-const allowed = new Set<string>(defaultNotificationTopics);
+const allowed = new Set<string>([...defaultNotificationTopics, "schedule"]);
 
 /// `null` means the request did not include a choice. An empty array means receive nothing.
 export function cleanTopics(value: unknown): NotificationTopicId[] | null {
@@ -19,9 +20,11 @@ export function cleanTopics(value: unknown): NotificationTopicId[] | null {
   const next: NotificationTopicId[] = [];
   for (const item of value) {
     if (typeof item !== "string" || !allowed.has(item)) continue;
-    const topic = item as NotificationTopicId;
-    if (next.includes(topic)) continue;
-    next.push(topic);
+    const topics = item === "schedule" ? (["schedulePathfinder", "scheduleAdventurer"] as const) : [item as NotificationTopicId];
+    for (const topic of topics) {
+      if (next.includes(topic)) continue;
+      next.push(topic);
+    }
   }
   return next;
 }
@@ -34,4 +37,13 @@ export function storedTopics(value: string | null | undefined): NotificationTopi
   } catch {
     return [...defaultNotificationTopics];
   }
+}
+
+export function scheduleTopics(participants: string[]): NotificationTopicId[] {
+  const pathfinder = participants.some((name) => name.includes("前鋒會") || name.includes("所有成員"));
+  const adventurer = participants.some((name) => name.includes("幼鋒會") || name.includes("所有成員"));
+  if (pathfinder && adventurer) return ["schedulePathfinder", "scheduleAdventurer"];
+  if (pathfinder) return ["schedulePathfinder"];
+  if (adventurer) return ["scheduleAdventurer"];
+  return ["schedulePathfinder", "scheduleAdventurer"];
 }

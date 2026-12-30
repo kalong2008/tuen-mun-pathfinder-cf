@@ -1,6 +1,7 @@
-import { appNotifications, calendarEvents, deviceTokens, hyperlinks, notices, siteSettings, verseOfDay } from "@schema";
+import { appNotifications, calendarEvents, deviceTokens, hyperlinks, notices, siteSettings, verseOfDay, videos } from "@schema";
 import { db, desc, eq } from "void/db";
 import type { NotificationPageId } from "../notifications/pages";
+import { scheduleTopics } from "../notifications/topics";
 import { latestDevotionAudio } from "./devotion-feed";
 import { apnsConfigured, broadcast, pushAccepted } from "./push";
 import { ensureVerseOfDay } from "./verse";
@@ -8,9 +9,11 @@ import { latestYouTubeDevotions } from "./youtube";
 
 const KNOWN_NOTICES = "push.knownNoticeIds";
 const KNOWN_ALBUMS = "push.knownAlbumHrefs";
+const KNOWN_VIDEOS = "push.knownVideoIds";
 const BASELINE = "push.baseline";
 const PENDING_NOTICES = "push.pendingNotices";
 const PENDING_ALBUMS = "push.pendingAlbums";
+const PENDING_VIDEOS = "push.pendingVideos";
 const SENT_EVENTS = "push.sentEventKeys";
 const SENT_DEVOTION = "push.sentDevotion";
 
@@ -19,6 +22,7 @@ type NamedItem = { id: string; title: string };
 type ContentSnapshot = {
   notices: Array<{ id: string; title: string; date: string; pdfUrls: string[] }>;
   albums: Array<{ href: string; name: string }>;
+  videos: Array<{ id: string; title: string }>;
 };
 
 type StartingEvent = {
@@ -28,6 +32,7 @@ type StartingEvent = {
   startTime: string;
   endTime: string;
   location: string;
+  participants: string[];
 };
 
 export async function notificationStatus() {
@@ -36,7 +41,11 @@ export async function notificationStatus() {
 }
 
 export async function sendStaffNotification(input: { page: NotificationPageId; title: string; body: string }) {
-  const result = await broadcast({ ...input, topic: input.page });
+  const result = await broadcast(
+    input.page === "schedule"
+      ? { ...input, topic: "schedule", topics: ["schedulePathfinder", "scheduleAdventurer"] }
+      : { ...input, topic: input.page },
+  );
   if (!result.configured) {
     return { ok: false as const, error: "尚未設定 Apple 推送憑證。請先在 Worker 加入 APNS_KEY_ID 同 APNS_PRIVATE_KEY。" };
   }
@@ -62,29 +71,39 @@ export async function currentVisibleContent() {
     .select({ id: notices.id, title: notices.title, date: notices.date, pdfUrls: notices.pdfUrls })
     .from(notices);
   const albumRows = await db.select({ href: hyperlinks.href, name: hyperlinks.name }).from(hyperlinks);
+  const videoRows = await db.select({ id: videos.id, title: videos.title }).from(videos);
   return {
     noticeIds: visibleNotices(
       noticeRows.map((row) => ({ ...row, pdfUrls: row.pdfUrls ?? [] })),
       year,
     ).map((notice) => notice.id),
     albumHrefs: visibleAlbums(albumRows).map((album) => album.id),
+    videoIds: visibleVideos(videoRows).map((video) => video.id),
   };
 }
 
 export async function noteContentChanges(
   snapshot: ContentSnapshot,
-  previous: { noticeIds: string[]; albumHrefs: string[] } | null,
+  previous: { noticeIds: string[]; albumHrefs: string[]; videoIds: string[] } | null,
 ) {
   const year = hongKongYear();
   const nextNotices = visibleNotices(snapshot.notices, year);
   const nextAlbums = visibleAlbums(snapshot.albums);
+  const nextVideos = visibleVideos(snapshot.videos);
   const ready = (await readSetting(BASELINE)) === "ready";
   const knownNotices = ready ? readStrings(await readSetting(KNOWN_NOTICES)) : previous?.noticeIds;
   const knownAlbums = ready ? readStrings(await readSetting(KNOWN_ALBUMS)) : previous?.albumHrefs;
-  const firstEmptyDatabase = !ready && (knownNotices?.length ?? 0) === 0 && (knownAlbums?.length ?? 0) === 0;
+  const storedVideos = ready ? await readSetting(KNOWN_VIDEOS) : "";
+  const knownVideos = ready ? (storedVideos ? readStrings(storedVideos) : null) : previous?.videoIds;
+  const firstEmptyDatabase =
+    !ready &&
+    (knownNotices?.length ?? 0) === 0 &&
+    (knownAlbums?.length ?? 0) === 0 &&
+    (knownVideos?.length ?? 0) === 0;
   if (!knownNotices || !knownAlbums || firstEmptyDatabase) {
     await writeSetting(KNOWN_NOTICES, JSON.stringify(nextNotices.map((notice) => notice.id)));
     await writeSetting(KNOWN_ALBUMS, JSON.stringify(nextAlbums.map((album) => album.id)));
+    await writeSetting(KNOWN_VIDEOS, JSON.stringify(nextVideos.map((video) => video.id)));
     await writeSetting(BASELINE, "ready");
     return;
   }
@@ -95,16 +114,23 @@ export async function noteContentChanges(
   const freshAlbums = nextAlbums.filter((album) => !seenAlbums.has(album.id));
   if (freshNotices.length > 0) await mergePending(PENDING_NOTICES, freshNotices);
   if (freshAlbums.length > 0) await mergePending(PENDING_ALBUMS, freshAlbums);
+  if (knownVideos) {
+    const seenVideos = new Set(knownVideos);
+    const freshVideos = nextVideos.filter((video) => !seenVideos.has(video.id));
+    if (freshVideos.length > 0) await mergePending(PENDING_VIDEOS, freshVideos);
+  }
   await writeSetting(KNOWN_NOTICES, JSON.stringify(nextNotices.map((notice) => notice.id)));
   await writeSetting(KNOWN_ALBUMS, JSON.stringify(nextAlbums.map((album) => album.id)));
+  await writeSetting(KNOWN_VIDEOS, JSON.stringify(nextVideos.map((video) => video.id)));
   await writeSetting(BASELINE, "ready");
   if (!quietHours()) await deliverDueNotifications();
 }
 
 export async function deliverDueNotifications() {
   if (!apnsConfigured()) return;
-  await sendPending(PENDING_NOTICES, "notices", "新通告", "auto-notice", (item) => item.id);
-  await sendPending(PENDING_ALBUMS, "albums", "新相簿", "auto-album", (item) => albumSlug(item.id));
+  await sendPending(PENDING_NOTICES, "notices", "新通告更新", "auto-notice", (item) => item.id);
+  await sendPending(PENDING_ALBUMS, "albums", "新相簿更新", "auto-album", (item) => albumSlug(item.id));
+  await sendPending(PENDING_VIDEOS, "videos", "新影片更新", "auto-video", (item) => item.id);
   await sendTomorrowEvents();
   await sendTodayDevotion();
 }
@@ -122,8 +148,8 @@ async function sendPending(
   for (const item of pending) {
     const target = itemOf(item);
     const result = await broadcast({
-      title: trimText(item.title, 60),
-      body: kind,
+      title: kind,
+      body: trimText(item.title, 120),
       page,
       topic: page,
       item: target,
@@ -148,6 +174,7 @@ async function sendTomorrowEvents() {
       location: calendarEvents.location,
       campKey: calendarEvents.campKey,
       activityId: calendarEvents.activityId,
+      participants: calendarEvents.participants,
     })
     .from(calendarEvents);
 
@@ -170,6 +197,7 @@ async function sendTomorrowEvents() {
       startTime: start.startTime || start.time,
       endTime: start.endTime,
       location: start.location,
+      participants: start.participants ?? [],
     });
   }
   if (starting.length === 0) return;
@@ -184,11 +212,13 @@ async function sendTomorrowEvents() {
 
   for (const event of due) {
     const alert = eventAlert(event);
+    const topics = scheduleTopics(event.participants);
     const result = await broadcast({
       title: alert.title,
       body: alert.body,
       page: "schedule",
-      topic: "schedule",
+      topic: topics.length === 1 ? topics[0] : "schedule",
+      topics,
       date: event.date,
       item: event.key,
       collapseId: collapseId("auto-event", `${event.date}:${event.key}`),
@@ -254,10 +284,30 @@ async function devotionAlertBody(today: string): Promise<string> {
 }
 
 function eventAlert(event: StartingEvent) {
-  const when = clockRange(event.startTime, event.endTime);
-  const place = event.location.trim();
-  const body = [when, place].filter(Boolean).join("　") || "打開 App 睇活動詳情。";
-  return { title: `明天：${trimText(event.title, 60)}`, body };
+  const name = trimText(shortActivityTitle(event.title), 60);
+  const gather = spokenClock(event.startTime);
+  const body = gather ? `${name}、集合時間：${gather}` : name;
+  const topics = scheduleTopics(event.participants);
+  const title =
+    topics.length === 1 && topics[0] === "scheduleAdventurer" ? "明天幼鋒會活動提醒" : topics.length === 1 ? "明天前鋒會活動提醒" : "明天活動提醒";
+  return { title, body };
+}
+
+function shortActivityTitle(title: string): string {
+  const trimmed = title.trim().replace(/^\d{4}年/, "").trim();
+  return trimmed || title.trim();
+}
+
+function spokenClock(value: string): string {
+  const match = value.trim().match(/^(\d{1,2}):(\d{2})/);
+  if (!match) return "";
+  const hour = Number(match[1]);
+  const minute = Number(match[2]);
+  if (hour > 23 || minute > 59) return "";
+  const period = hour < 12 ? "上午" : "下午";
+  const displayHour = hour % 12 === 0 ? 12 : hour % 12;
+  if (minute === 0) return `${period}${displayHour}點`;
+  return `${period}${displayHour}點${minute}分`;
 }
 
 function visibleNotices(notices: ContentSnapshot["notices"], year: number): NamedItem[] {
@@ -275,6 +325,13 @@ function visibleAlbums(albums: ContentSnapshot["albums"]): NamedItem[] {
     const slug = album.href.trim().replace(/^\/+/, "");
     if (!/^\d{4}-/.test(slug) || !album.name.trim()) return [];
     return [{ id: album.href, title: album.name.trim() }];
+  });
+}
+
+function visibleVideos(items: ContentSnapshot["videos"]): NamedItem[] {
+  return items.flatMap((video) => {
+    if (!video.id || !video.title.trim()) return [];
+    return [{ id: video.id, title: video.title.trim() }];
   });
 }
 

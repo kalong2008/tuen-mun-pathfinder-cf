@@ -12,7 +12,8 @@ export type AppPush = {
   title: string;
   body: string;
   page: NotificationPageId;
-  topic: NotificationTopicId;
+  topic: NotificationTopicId | "schedule";
+  topics?: NotificationTopicId[];
   date?: string;
   item?: string;
   collapseId?: string;
@@ -47,7 +48,8 @@ export function apnsConfigured(): boolean {
 export async function broadcast(message: AppPush): Promise<PushResult> {
   const config = apnsConfig();
   const rows = await db.select().from(deviceTokens);
-  const eligible = rows.filter((row) => storedTopics(row.topics).includes(message.topic));
+  const wanted = message.topics ?? (message.topic === "schedule" ? (["schedulePathfinder", "scheduleAdventurer"] as const) : [message.topic]);
+  const eligible = rows.filter((row) => wanted.some((topic) => storedTopics(row.topics).includes(topic)));
   if (!config) {
     return { configured: false, devices: rows.length, eligible: eligible.length, sent: 0, removed: 0 };
   }
