@@ -209,10 +209,10 @@ function isRecordInRange(record: AttendanceRecord, filters: AttendanceFilters): 
 }
 
 function getDateRangeLabel(filters: AttendanceFilters): string {
-  if (filters.startDate && filters.endDate) return `${filters.startDate} to ${filters.endDate}`;
-  if (filters.startDate) return `From ${filters.startDate}`;
-  if (filters.endDate) return `Through ${filters.endDate}`;
-  return "All dates";
+  if (filters.startDate && filters.endDate) return `${filters.startDate} 至 ${filters.endDate}`;
+  if (filters.startDate) return `${filters.startDate} 起`;
+  if (filters.endDate) return `至 ${filters.endDate}`;
+  return "全部日期";
 }
 
 export function resolveDateRange(input: {
@@ -276,15 +276,15 @@ export function normalizeAttendanceRows(rows: readonly unknown[]): {
     const date = normalizeAttendanceDate(rawDate);
     const reasons: string[] = [];
 
-    if (!date) reasons.push("Missing or invalid date");
-    if (!rawMemberName) reasons.push("Missing member name");
-    if (!rawStatus) reasons.push("Missing status");
+    if (!date) reasons.push("日期缺失或無效");
+    if (!rawMemberName) reasons.push("缺少隊員姓名");
+    if (!rawStatus) reasons.push("缺少狀態");
 
     if (!id || reasons.length > 0) {
       invalidRowCount += 1;
       invalidRows.push({
         rowId: id || null,
-        reasons: !id ? ["Missing row id", ...reasons] : reasons,
+        reasons: !id ? ["缺少列編號", ...reasons] : reasons,
         rawDate,
         rawMemberName,
         rawStatus,

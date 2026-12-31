@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as SlugRouteImport } from './routes/$slug'
+import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AdventurerHonorsRouteImport } from './routes/adventurer-honors'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as DailyDevotionRouteImport } from './routes/daily-devotion'
@@ -19,6 +20,7 @@ import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as SignUpRouteImport } from './routes/sign-up'
 import { Route as VideosRouteImport } from './routes/videos'
+import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as AdminAttendanceRouteImport } from './routes/admin/attendance'
 import { Route as AdminNotificationsRouteImport } from './routes/admin/notifications'
 import { Route as ApiAttendanceRouteImport } from './routes/api/attendance'
@@ -58,6 +60,11 @@ const IndexRoute = IndexRouteImport.update({
 const SlugRoute = SlugRouteImport.update({
   id: '/$slug',
   path: '/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminRoute = AdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdventurerHonorsRoute = AdventurerHonorsRouteImport.update({
@@ -100,15 +107,20 @@ const VideosRoute = VideosRouteImport.update({
   path: '/videos',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminIndexRoute = AdminIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminAttendanceRoute = AdminAttendanceRouteImport.update({
-  id: '/admin/attendance',
-  path: '/admin/attendance',
-  getParentRoute: () => rootRouteImport,
+  id: '/attendance',
+  path: '/attendance',
+  getParentRoute: () => AdminRoute,
 } as any)
 const AdminNotificationsRoute = AdminNotificationsRouteImport.update({
-  id: '/admin/notifications',
-  path: '/admin/notifications',
-  getParentRoute: () => rootRouteImport,
+  id: '/notifications',
+  path: '/notifications',
+  getParentRoute: () => AdminRoute,
 } as any)
 const ApiAttendanceRoute = ApiAttendanceRouteImport.update({
   id: '/api/attendance',
@@ -258,6 +270,7 @@ const ApiAppHonorsIdFileSlotRoute = ApiAppHonorsIdFileSlotRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/$slug': typeof SlugRoute
+  '/admin': typeof AdminRouteWithChildren
   '/adventurer-honors': typeof AdventurerHonorsRoute
   '/contact': typeof ContactRoute
   '/daily-devotion': typeof DailyDevotionRoute
@@ -271,6 +284,7 @@ export interface FileRoutesByFullPath {
   '/api/attendance': typeof ApiAttendanceRoute
   '/sign-in/$': typeof SignInSplatRoute
   '/sign-up/$': typeof SignUpSplatRoute
+  '/admin/': typeof AdminIndexRoute
   '/sign-in/': typeof SignInIndexRoute
   '/sign-up/': typeof SignUpIndexRoute
   '/api/app/album-highlights': typeof ApiAppAlbumHighlightsRoute
@@ -311,6 +325,7 @@ export interface FileRoutesByTo {
   '/api/attendance': typeof ApiAttendanceRoute
   '/sign-in/$': typeof SignInSplatRoute
   '/sign-up/$': typeof SignUpSplatRoute
+  '/admin': typeof AdminIndexRoute
   '/sign-in': typeof SignInIndexRoute
   '/sign-up': typeof SignUpIndexRoute
   '/api/app/album-highlights': typeof ApiAppAlbumHighlightsRoute
@@ -341,6 +356,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/$slug': typeof SlugRoute
+  '/admin': typeof AdminRouteWithChildren
   '/adventurer-honors': typeof AdventurerHonorsRoute
   '/contact': typeof ContactRoute
   '/daily-devotion': typeof DailyDevotionRoute
@@ -354,6 +370,7 @@ export interface FileRoutesById {
   '/api/attendance': typeof ApiAttendanceRoute
   '/sign-in/$': typeof SignInSplatRoute
   '/sign-up/$': typeof SignUpSplatRoute
+  '/admin/': typeof AdminIndexRoute
   '/sign-in/': typeof SignInIndexRoute
   '/sign-up/': typeof SignUpIndexRoute
   '/api/app/album-highlights': typeof ApiAppAlbumHighlightsRoute
@@ -385,6 +402,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/$slug'
+    | '/admin'
     | '/adventurer-honors'
     | '/contact'
     | '/daily-devotion'
@@ -398,6 +416,7 @@ export interface FileRouteTypes {
     | '/api/attendance'
     | '/sign-in/$'
     | '/sign-up/$'
+    | '/admin/'
     | '/sign-in/'
     | '/sign-up/'
     | '/api/app/album-highlights'
@@ -438,6 +457,7 @@ export interface FileRouteTypes {
     | '/api/attendance'
     | '/sign-in/$'
     | '/sign-up/$'
+    | '/admin'
     | '/sign-in'
     | '/sign-up'
     | '/api/app/album-highlights'
@@ -467,6 +487,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/$slug'
+    | '/admin'
     | '/adventurer-honors'
     | '/contact'
     | '/daily-devotion'
@@ -480,6 +501,7 @@ export interface FileRouteTypes {
     | '/api/attendance'
     | '/sign-in/$'
     | '/sign-up/$'
+    | '/admin/'
     | '/sign-in/'
     | '/sign-up/'
     | '/api/app/album-highlights'
@@ -510,6 +532,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   SlugRoute: typeof SlugRoute
+  AdminRoute: typeof AdminRouteWithChildren
   AdventurerHonorsRoute: typeof AdventurerHonorsRoute
   ContactRoute: typeof ContactRoute
   DailyDevotionRoute: typeof DailyDevotionRoute
@@ -518,8 +541,6 @@ export interface RootRouteChildren {
   SignInRoute: typeof SignInRouteWithChildren
   SignUpRoute: typeof SignUpRouteWithChildren
   VideosRoute: typeof VideosRoute
-  AdminAttendanceRoute: typeof AdminAttendanceRoute
-  AdminNotificationsRoute: typeof AdminNotificationsRoute
   ApiAttendanceRoute: typeof ApiAttendanceRoute
   ApiAppAlbumHighlightsRoute: typeof ApiAppAlbumHighlightsRoute
   ApiAppCalendarRoute: typeof ApiAppCalendarRoute
@@ -558,6 +579,13 @@ declare module '@tanstack/react-router' {
       path: '/$slug'
       fullPath: '/$slug'
       preLoaderRoute: typeof SlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin': {
+      id: '/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/adventurer-honors': {
@@ -616,19 +644,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof VideosRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/': {
+      id: '/admin/'
+      path: '/'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AdminIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/attendance': {
       id: '/admin/attendance'
-      path: '/admin/attendance'
+      path: '/attendance'
       fullPath: '/admin/attendance'
       preLoaderRoute: typeof AdminAttendanceRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof AdminRoute
     }
     '/admin/notifications': {
       id: '/admin/notifications'
-      path: '/admin/notifications'
+      path: '/notifications'
       fullPath: '/admin/notifications'
       preLoaderRoute: typeof AdminNotificationsRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof AdminRoute
     }
     '/api/attendance': {
       id: '/api/attendance'
@@ -829,6 +864,20 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AdminRouteChildren {
+  AdminAttendanceRoute: typeof AdminAttendanceRoute
+  AdminNotificationsRoute: typeof AdminNotificationsRoute
+  AdminIndexRoute: typeof AdminIndexRoute
+}
+
+const AdminRouteChildren: AdminRouteChildren = {
+  AdminAttendanceRoute: AdminAttendanceRoute,
+  AdminNotificationsRoute: AdminNotificationsRoute,
+  AdminIndexRoute: AdminIndexRoute,
+}
+
+const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
+
 interface SignInRouteChildren {
   SignInSplatRoute: typeof SignInSplatRoute
   SignInIndexRoute: typeof SignInIndexRoute
@@ -872,6 +921,7 @@ const ApiAppHonorsRouteWithChildren = ApiAppHonorsRoute._addFileChildren(
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   SlugRoute: SlugRoute,
+  AdminRoute: AdminRouteWithChildren,
   AdventurerHonorsRoute: AdventurerHonorsRoute,
   ContactRoute: ContactRoute,
   DailyDevotionRoute: DailyDevotionRoute,
@@ -880,8 +930,6 @@ const rootRouteChildren: RootRouteChildren = {
   SignInRoute: SignInRouteWithChildren,
   SignUpRoute: SignUpRouteWithChildren,
   VideosRoute: VideosRoute,
-  AdminAttendanceRoute: AdminAttendanceRoute,
-  AdminNotificationsRoute: AdminNotificationsRoute,
   ApiAttendanceRoute: ApiAttendanceRoute,
   ApiAppAlbumHighlightsRoute: ApiAppAlbumHighlightsRoute,
   ApiAppCalendarRoute: ApiAppCalendarRoute,

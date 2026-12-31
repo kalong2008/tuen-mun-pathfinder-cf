@@ -1,7 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "@tanstack/react-router";
 import { resolveDateRange, type AttendanceGroup, type AttendancePersonGroup } from "./report";
-import "./attendance.css";
 
 type PresetKey = "this-month" | "last-3-months" | "this-year" | "custom";
 
@@ -44,12 +42,12 @@ type AttendanceReport = {
 };
 
 const PRESET_OPTIONS: Array<{ key: Exclude<PresetKey, "custom">; label: string }> = [
-  { key: "this-month", label: "This month" },
-  { key: "last-3-months", label: "Last 3 months" },
-  { key: "this-year", label: "This year" },
+  { key: "this-month", label: "本月" },
+  { key: "last-3-months", label: "近三個月" },
+  { key: "this-year", label: "今年" },
 ];
 
-const DEFAULT_STATUS_COLOR_CLASS = "bg-slate-400";
+const DEFAULT_STATUS_COLOR = "#64748b";
 const STATUS_ORDER = [
   "出席",
   "Present",
@@ -108,12 +106,12 @@ function sortStatusKeys(statusKeys: string[]) {
   });
 }
 
-function getStatusColorClass(statusKey: string) {
-  if (/present|出席/i.test(statusKey)) return "bg-emerald-500";
-  if (/late|遲到/i.test(statusKey)) return "bg-amber-400";
-  if (/absent|缺席/i.test(statusKey)) return "bg-rose-600";
-  if (/\bleave\b/i.test(statusKey) || statusKey.includes("假")) return "bg-orange-500";
-  return DEFAULT_STATUS_COLOR_CLASS;
+function getStatusColor(statusKey: string) {
+  if (/present|出席/i.test(statusKey)) return "#1b4d3e";
+  if (/late|遲到/i.test(statusKey)) return "#b45309";
+  if (/absent|缺席/i.test(statusKey)) return "#9f1239";
+  if (/\bleave\b/i.test(statusKey) || statusKey.includes("假")) return "#c2410c";
+  return DEFAULT_STATUS_COLOR;
 }
 
 function StatusChart({
@@ -141,71 +139,65 @@ function StatusChart({
     setHoveredTooltip(null);
   }
 
+  const legend = (
+    <div className="admin-legend">
+      {statusKeys.map((statusKey) => (
+        <span key={statusKey}>
+          <span aria-hidden="true" className="admin-swatch" style={{ background: getStatusColor(statusKey) }} />
+          {statusKey}
+        </span>
+      ))}
+    </div>
+  );
+
   if (variant === "stacked-bars") {
     return (
-      <div
-        aria-label={`${title} stacked bar chart`}
-        className="relative rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
-      >
+      <div aria-label={`${title} stacked bar chart`} className="admin-chart">
         {hoveredTooltip ? (
           <div
-            className="pointer-events-none absolute z-10 rounded-md bg-slate-900 px-3 py-2 text-xs text-white shadow-lg"
-            style={{
-              left: hoveredTooltip.left,
-              top: hoveredTooltip.top,
-              transform: "translate(-50%, -110%)",
-            }}
+            className="admin-tooltip"
+            style={{ left: hoveredTooltip.left, top: hoveredTooltip.top }}
           >
             {hoveredTooltip.content}
           </div>
         ) : null}
-        <div className="flex flex-wrap gap-3">
-          {statusKeys.map((statusKey) => (
-            <div key={statusKey} className="flex items-center gap-2 text-xs text-slate-600">
-              <span aria-hidden="true" className={`h-3 w-3 rounded-full ${getStatusColorClass(statusKey)}`} />
-              <span>{statusKey}</span>
-            </div>
-          ))}
-        </div>
+        {legend}
         {groups.length === 0 ? (
-          <p className="mt-4 text-sm text-slate-500">No records found.</p>
+          <p className="admin-empty">這段日期沒有紀錄。</p>
         ) : (
-          <div className="mt-6 overflow-x-auto">
-            <div className="flex min-w-max items-end gap-4">
+          <div className="admin-scroll">
+            <div className="admin-bars">
               {groups.map((group) => (
-                <div key={group.key} className="w-24 shrink-0 space-y-3">
-                  <div className="flex h-56 items-end justify-center">
-                    <div className="flex h-full w-12 flex-col-reverse overflow-hidden rounded-t-lg bg-slate-100">
-                      {statusKeys.map((statusKey) => {
-                        const count = renderStatusCell(group.statuses, statusKey);
-                        const height = group.total > 0 ? `${(count / group.total) * 100}%` : "0%";
-                        return (
-                          <div
-                            key={statusKey}
-                            aria-label={`${group.label} ${statusKey} segment`}
-                            className={`${getStatusColorClass(statusKey)} w-full transition-[height]`}
-                            style={{ height }}
-                            onMouseEnter={(event) =>
-                              showTooltip(
-                                `${group.label} · ${statusKey}: ${count} (${formatPercentage(count, group.total)})`,
-                                event.currentTarget.offsetLeft + event.currentTarget.offsetWidth / 2,
-                                event.currentTarget.offsetTop,
-                              )
-                            }
-                            onMouseMove={(event) =>
-                              showTooltip(
-                                `${group.label} · ${statusKey}: ${count} (${formatPercentage(count, group.total)})`,
-                                event.currentTarget.offsetLeft + event.currentTarget.offsetWidth / 2,
-                                event.currentTarget.offsetTop,
-                              )
-                            }
-                            onMouseLeave={hideTooltip}
-                          />
-                        );
-                      })}
-                    </div>
+                <div key={group.key} className="admin-bar">
+                  <div className="admin-bar-track">
+                    {statusKeys.map((statusKey) => {
+                      const count = renderStatusCell(group.statuses, statusKey);
+                      const height = group.total > 0 ? `${(count / group.total) * 100}%` : "0%";
+                      return (
+                        <div
+                          key={statusKey}
+                          aria-label={`${group.label} ${statusKey} segment`}
+                          style={{ height, background: getStatusColor(statusKey) }}
+                          onMouseEnter={(event) =>
+                            showTooltip(
+                              `${group.label} · ${statusKey}: ${count} (${formatPercentage(count, group.total)})`,
+                              event.currentTarget.offsetLeft + event.currentTarget.offsetWidth / 2,
+                              event.currentTarget.offsetTop,
+                            )
+                          }
+                          onMouseMove={(event) =>
+                            showTooltip(
+                              `${group.label} · ${statusKey}: ${count} (${formatPercentage(count, group.total)})`,
+                              event.currentTarget.offsetLeft + event.currentTarget.offsetWidth / 2,
+                              event.currentTarget.offsetTop,
+                            )
+                          }
+                          onMouseLeave={hideTooltip}
+                        />
+                      );
+                    })}
                   </div>
-                  <p className="text-center text-xs font-medium text-slate-900">{group.label}</p>
+                  <p>{group.label}</p>
                 </div>
               ))}
             </div>
@@ -216,76 +208,53 @@ function StatusChart({
   }
 
   return (
-    <div
-      aria-label={`${title} chart`}
-      className="relative rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
-    >
+    <div aria-label={`${title} chart`} className="admin-chart">
       {hoveredTooltip ? (
         <div
-          className="pointer-events-none absolute z-10 rounded-md bg-slate-900 px-3 py-2 text-xs text-white shadow-lg"
-          style={{
-            left: hoveredTooltip.left,
-            top: hoveredTooltip.top,
-            transform: "translate(-50%, -110%)",
-          }}
+          className="admin-tooltip"
+          style={{ left: hoveredTooltip.left, top: hoveredTooltip.top }}
         >
           {hoveredTooltip.content}
         </div>
       ) : null}
-      <div className="flex flex-wrap gap-3">
-        {statusKeys.map((statusKey) => (
-          <div key={statusKey} className="flex items-center gap-2 text-xs text-slate-600">
-            <span aria-hidden="true" className={`h-3 w-3 rounded-full ${getStatusColorClass(statusKey)}`} />
-            <span>{statusKey}</span>
-          </div>
-        ))}
-      </div>
-      <div className="mt-4 space-y-4">
-        {groups.length === 0 ? (
-          <p className="text-sm text-slate-500">No records found.</p>
-        ) : (
-          groups.map((group) => (
-            <div
-              key={group.key}
-              aria-label={`${group.label} chart row`}
-              className="grid grid-cols-[minmax(0,8rem)_1fr] items-center gap-2"
-            >
-              <p className="truncate text-sm font-medium text-slate-900">{group.label}</p>
-              <div className="h-4 overflow-hidden rounded-full bg-slate-100">
-                <div className="flex h-full w-full">
-                  {statusKeys.map((statusKey) => {
-                    const count = renderStatusCell(group.statuses, statusKey);
-                    const width = group.total > 0 ? `${(count / group.total) * 100}%` : "0%";
-                    return (
-                      <div
-                        key={statusKey}
-                        aria-label={`${group.label} ${statusKey} segment`}
-                        className={`${getStatusColorClass(statusKey)} h-full transition-[width]`}
-                        style={{ width }}
-                        onMouseEnter={(event) =>
-                          showTooltip(
-                            `${group.label} · ${statusKey}: ${count} (${formatPercentage(count, group.total)})`,
-                            event.currentTarget.offsetLeft + event.currentTarget.offsetWidth / 2,
-                            event.currentTarget.offsetTop,
-                          )
-                        }
-                        onMouseMove={(event) =>
-                          showTooltip(
-                            `${group.label} · ${statusKey}: ${count} (${formatPercentage(count, group.total)})`,
-                            event.currentTarget.offsetLeft + event.currentTarget.offsetWidth / 2,
-                            event.currentTarget.offsetTop,
-                          )
-                        }
-                        onMouseLeave={hideTooltip}
-                      />
-                    );
-                  })}
-                </div>
-              </div>
+      {legend}
+      {groups.length === 0 ? (
+        <p className="admin-empty">這段日期沒有紀錄。</p>
+      ) : (
+        groups.map((group) => (
+          <div key={group.key} aria-label={`${group.label} chart row`} className="admin-row">
+            <p className="admin-row-label">{group.label}</p>
+            <div className="admin-row-track">
+              {statusKeys.map((statusKey) => {
+                const count = renderStatusCell(group.statuses, statusKey);
+                const width = group.total > 0 ? `${(count / group.total) * 100}%` : "0%";
+                return (
+                  <div
+                    key={statusKey}
+                    aria-label={`${group.label} ${statusKey} segment`}
+                    style={{ width, background: getStatusColor(statusKey) }}
+                    onMouseEnter={(event) =>
+                      showTooltip(
+                        `${group.label} · ${statusKey}: ${count} (${formatPercentage(count, group.total)})`,
+                        event.currentTarget.offsetLeft + event.currentTarget.offsetWidth / 2,
+                        event.currentTarget.offsetTop,
+                      )
+                    }
+                    onMouseMove={(event) =>
+                      showTooltip(
+                        `${group.label} · ${statusKey}: ${count} (${formatPercentage(count, group.total)})`,
+                        event.currentTarget.offsetLeft + event.currentTarget.offsetWidth / 2,
+                        event.currentTarget.offsetTop,
+                      )
+                    }
+                    onMouseLeave={hideTooltip}
+                  />
+                );
+              })}
             </div>
-          ))
-        )}
-      </div>
+          </div>
+        ))
+      )}
     </div>
   );
 }
@@ -300,40 +269,29 @@ function GroupTable({
   firstColumnLabel: string;
 }) {
   return (
-    <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
-      <table className="min-w-full divide-y divide-slate-200">
-        <thead className="bg-slate-50">
+    <div className="admin-table-wrap">
+      <table className="admin-table">
+        <thead>
           <tr>
-            <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
-              {firstColumnLabel}
-            </th>
-            <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
-              Total
-            </th>
+            <th>{firstColumnLabel}</th>
+            <th>合計</th>
             {statusKeys.map((statusKey) => (
-              <th
-                key={statusKey}
-                className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500"
-              >
-                {statusKey}
-              </th>
+              <th key={statusKey}>{statusKey}</th>
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-200">
+        <tbody>
           {groups.length === 0 ? (
             <tr>
-              <td colSpan={statusKeys.length + 2} className="px-4 py-6 text-sm text-slate-500">
-                No records found.
-              </td>
+              <td colSpan={statusKeys.length + 2}>這段日期沒有紀錄。</td>
             </tr>
           ) : (
             groups.map((group) => (
               <tr key={group.key}>
-                <td className="px-4 py-3 text-sm font-medium text-slate-900">{group.label}</td>
-                <td className="px-4 py-3 text-sm text-slate-700">{group.total}</td>
+                <td>{group.label}</td>
+                <td>{group.total}</td>
                 {statusKeys.map((statusKey) => (
-                  <td key={statusKey} className="px-4 py-3 text-sm text-slate-700">
+                  <td key={statusKey}>
                     {formatCountWithPercentage(renderStatusCell(group.statuses, statusKey), group.total)}
                   </td>
                 ))}
@@ -354,49 +312,34 @@ function PersonTable({
   statusKeys: string[];
 }) {
   return (
-    <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
-      <table className="min-w-full divide-y divide-slate-200">
-        <thead className="bg-slate-50">
+    <div className="admin-table-wrap">
+      <table className="admin-table">
+        <thead>
           <tr>
-            <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
-              Person
-            </th>
-            <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
-              Total
-            </th>
+            <th>隊員</th>
+            <th>合計</th>
             {statusKeys.map((statusKey) => (
-              <th
-                key={statusKey}
-                className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500"
-              >
-                {statusKey}
-              </th>
+              <th key={statusKey}>{statusKey}</th>
             ))}
-            <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
-              Leave reasons
-            </th>
+            <th>請假原因</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-200">
+        <tbody>
           {groups.length === 0 ? (
             <tr>
-              <td colSpan={statusKeys.length + 3} className="px-4 py-6 text-sm text-slate-500">
-                No records found.
-              </td>
+              <td colSpan={statusKeys.length + 3}>這段日期沒有紀錄。</td>
             </tr>
           ) : (
             groups.map((group) => (
               <tr key={group.key}>
-                <td className="px-4 py-3 text-sm font-medium text-slate-900">{group.label}</td>
-                <td className="px-4 py-3 text-sm text-slate-700">{group.total}</td>
+                <td>{group.label}</td>
+                <td>{group.total}</td>
                 {statusKeys.map((statusKey) => (
-                  <td key={statusKey} className="px-4 py-3 text-sm text-slate-700">
+                  <td key={statusKey}>
                     {formatCountWithPercentage(renderStatusCell(group.statuses, statusKey), group.total)}
                   </td>
                 ))}
-                <td className="px-4 py-3 text-sm text-slate-700">
-                  {group.leaveReasons.length > 0 ? group.leaveReasons.join(", ") : "-"}
-                </td>
+                <td>{group.leaveReasons.length > 0 ? group.leaveReasons.join("、") : "—"}</td>
               </tr>
             ))
           )}
@@ -441,7 +384,7 @@ export function AttendanceDashboard() {
 
       if (!response.ok) {
         throw new Error(
-          "error" in payload && payload.error ? payload.error : "Failed to load attendance report.",
+          "error" in payload && payload.error ? payload.error : "未能載入出席紀錄。",
         );
       }
 
@@ -469,7 +412,7 @@ export function AttendanceDashboard() {
       ) {
         return;
       }
-      setError(caughtError instanceof Error ? caughtError.message : "Failed to load attendance report.");
+      setError(caughtError instanceof Error ? caughtError.message : "未能載入出席紀錄。");
       setReport(null);
     } finally {
       if (requestId === activeRequestIdRef.current) setLoading(false);
@@ -510,144 +453,107 @@ export function AttendanceDashboard() {
 
   const kpiCards = report
     ? [
-        { label: "Total records", value: report.kpis.totalRecords },
-        { label: "Unique members", value: report.kpis.uniqueMembers },
-        { label: "Date range", value: report.kpis.dateRangeLabel },
-        { label: "Leave count", value: report.kpis.leaveCount },
+        { label: "紀錄", value: String(report.kpis.totalRecords) },
+        { label: "隊員", value: String(report.kpis.uniqueMembers) },
+        { label: "日期範圍", value: report.kpis.dateRangeLabel },
+        { label: "請假", value: String(report.kpis.leaveCount) },
       ]
     : [];
   const orderedStatusKeys = report ? sortStatusKeys(report.statusKeys) : [];
 
   if (loading && !report) {
     return (
-      <div className="attendance mx-auto w-full max-w-7xl px-4 pb-14 pt-28">
-        <div className="rounded-2xl border border-slate-200 bg-white p-8 text-sm text-slate-500 shadow-sm">
-          Loading attendance...
-        </div>
-      </div>
+      <section className="admin-page">
+        <h1>出席紀錄</h1>
+        <p className="admin-loading">正在載入出席紀錄…</p>
+      </section>
     );
   }
 
   return (
-    <div className="attendance mx-auto flex min-h-screen w-full max-w-7xl flex-col gap-8 px-4 pb-14 pt-28">
-      <header>
-        <p className="text-sm font-medium text-slate-500">Admin</p>
-        <h1 className="text-3xl font-bold text-slate-900">Attendance dashboard</h1>
-        <p className="mt-2">
-          <Link to="/admin/notifications" className="text-sm font-medium text-blue-700">
-            發送 App 通知
-          </Link>
-        </p>
-      </header>
+    <section className="admin-page">
+      <h1>出席紀錄</h1>
+      <p className="admin-lead">選擇日期範圍，查看每月、每日和每位隊員的出席。</p>
 
-      <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        <div className="flex flex-wrap gap-3">
+      <div className="admin-panel admin-filters">
+        <div className="admin-presets">
           {PRESET_OPTIONS.map((option) => (
             <button
               key={option.key}
               type="button"
+              aria-pressed={selectedPreset === option.key}
               onClick={() => handlePresetClick(option.key)}
-              className={`rounded-full border px-4 py-2 text-sm font-medium transition ${
-                selectedPreset === option.key
-                  ? "border-blue-600 bg-blue-50 text-blue-700"
-                  : "border-slate-300 text-slate-700 hover:border-slate-400"
-              }`}
             >
               {option.label}
             </button>
           ))}
         </div>
-        <div className="mt-4 grid gap-4 md:grid-cols-[1fr_1fr_auto]">
-          <label className="flex flex-col gap-2 text-sm font-medium text-slate-700">
-            Start date
+        <div className="admin-filter-row">
+          <label>
+            開始日期
             <input
               type="date"
               value={startDate}
               onChange={(event) => handleStartDateChange(event.target.value)}
-              className="rounded-lg border border-slate-300 px-3 py-2 text-slate-900"
             />
           </label>
-          <label className="flex flex-col gap-2 text-sm font-medium text-slate-700">
-            End date
+          <label>
+            結束日期
             <input
               type="date"
               value={endDate}
               onChange={(event) => handleEndDateChange(event.target.value)}
-              className="rounded-lg border border-slate-300 px-3 py-2 text-slate-900"
             />
           </label>
-          <div className="flex items-end">
-            <button
-              type="button"
-              onClick={handleApplyFilters}
-              className="w-full rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700"
-            >
-              Apply filters
-            </button>
-          </div>
+          <button type="button" className="admin-btn" onClick={handleApplyFilters}>
+            套用
+          </button>
         </div>
-      </section>
+      </div>
 
-      {loading ? (
-        <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">
-          Loading attendance...
-        </div>
-      ) : null}
+      {loading ? <p className="admin-loading">正在載入出席紀錄…</p> : null}
 
-      {error ? (
-        <div className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</div>
-      ) : null}
+      {error ? <p className="admin-alert">{error}</p> : null}
 
       {report?.invalidRowCount ? (
-        <section className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-          <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-            <p>
-              {report.invalidRowCount} attendance {report.invalidRowCount === 1 ? "row was" : "rows were"} skipped
-              because they were invalid.
-            </p>
-            {report.invalidRows.length > 0 ? (
+        <section className="admin-note">
+          <p>
+            已略過 {report.invalidRowCount} 筆無效出席紀錄。
+          </p>
+          {report.invalidRows.length > 0 ? (
+            <div className="admin-actions">
               <button
                 type="button"
+                className="admin-btn admin-btn-secondary"
                 onClick={() => setShowInvalidRows((current) => !current)}
-                className="rounded-lg border border-amber-400 bg-white px-3 py-2 text-sm font-semibold text-amber-900 transition hover:bg-amber-100"
               >
-                {showInvalidRows ? "Hide skipped-row details" : "Show skipped-row details"}
+                {showInvalidRows ? "隱藏略過的資料" : "查看略過的資料"}
               </button>
-            ) : null}
-          </div>
+            </div>
+          ) : null}
           {showInvalidRows && report.invalidRows.length > 0 ? (
-            <div className="mt-4 space-y-3">
-              <h2 className="text-base font-semibold text-amber-950">Skipped row details</h2>
-              <div className="overflow-x-auto rounded-lg border border-amber-200 bg-white">
-                <table className="min-w-full divide-y divide-amber-100">
-                  <thead className="bg-amber-50">
-                    <tr>
-                      {["Row ID", "Why skipped", "Raw date", "Raw member", "Raw status", "Raw leave reason"].map(
-                        (label) => (
-                          <th
-                            key={label}
-                            className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-amber-900"
-                          >
-                            {label}
-                          </th>
-                        ),
-                      )}
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-amber-100">
-                    {report.invalidRows.map((row, index) => (
-                      <tr key={`${row.rowId ?? "missing-row-id"}-${index}`}>
-                        <td className="px-4 py-3 text-sm font-medium text-slate-900">{row.rowId ?? "-"}</td>
-                        <td className="px-4 py-3 text-sm text-slate-700">{row.reasons.join(", ")}</td>
-                        <td className="px-4 py-3 text-sm text-slate-700">{row.rawDate || "-"}</td>
-                        <td className="px-4 py-3 text-sm text-slate-700">{row.rawMemberName || "-"}</td>
-                        <td className="px-4 py-3 text-sm text-slate-700">{row.rawStatus || "-"}</td>
-                        <td className="px-4 py-3 text-sm text-slate-700">{row.rawLeaveReason || "-"}</td>
-                      </tr>
+            <div className="admin-table-wrap">
+              <table className="admin-table">
+                <thead>
+                  <tr>
+                    {["列編號", "略過原因", "原始日期", "原始隊員", "原始狀態", "原始請假原因"].map((label) => (
+                      <th key={label}>{label}</th>
                     ))}
-                  </tbody>
-                </table>
-              </div>
+                  </tr>
+                </thead>
+                <tbody>
+                  {report.invalidRows.map((row, index) => (
+                    <tr key={`${row.rowId ?? "missing-row-id"}-${index}`}>
+                      <td>{row.rowId ?? "—"}</td>
+                      <td>{row.reasons.join("、")}</td>
+                      <td>{row.rawDate || "—"}</td>
+                      <td>{row.rawMemberName || "—"}</td>
+                      <td>{row.rawStatus || "—"}</td>
+                      <td>{row.rawLeaveReason || "—"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           ) : null}
         </section>
@@ -655,63 +561,56 @@ export function AttendanceDashboard() {
 
       {report ? (
         <>
-          <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+          <ul className="admin-summary">
             {kpiCards.map((card) => (
-              <article key={card.label} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                <p className="text-sm font-medium text-slate-500">{card.label}</p>
-                <p className="mt-2 text-2xl font-semibold text-slate-900">{card.value}</p>
-              </article>
+              <li key={card.label}>
+                <span>{card.label}</span>
+                <strong>{card.value}</strong>
+              </li>
             ))}
+          </ul>
+
+          <section className="admin-section">
+            <h2>按月份</h2>
+            <StatusChart title="按月份" groups={report.byMonth} statusKeys={orderedStatusKeys} variant="stacked-bars" />
+            <GroupTable groups={report.byMonth} statusKeys={orderedStatusKeys} firstColumnLabel="月份" />
           </section>
 
-          <section className="space-y-4">
-            <h2 className="text-xl font-semibold text-slate-900">By month</h2>
-            <StatusChart title="By month" groups={report.byMonth} statusKeys={orderedStatusKeys} variant="stacked-bars" />
-            <GroupTable groups={report.byMonth} statusKeys={orderedStatusKeys} firstColumnLabel="Month" />
+          <section className="admin-section">
+            <h2>按日期</h2>
+            <StatusChart title="按日期" groups={report.byDate} statusKeys={orderedStatusKeys} variant="stacked-bars" />
+            <GroupTable groups={report.byDate} statusKeys={orderedStatusKeys} firstColumnLabel="日期" />
           </section>
 
-          <section className="space-y-4">
-            <h2 className="text-xl font-semibold text-slate-900">By date</h2>
-            <StatusChart title="By date" groups={report.byDate} statusKeys={orderedStatusKeys} variant="stacked-bars" />
-            <GroupTable groups={report.byDate} statusKeys={orderedStatusKeys} firstColumnLabel="Date" />
-          </section>
-
-          <section className="space-y-4">
-            <h2 className="text-xl font-semibold text-slate-900">By person</h2>
-            <StatusChart title="By person" groups={report.byPerson} statusKeys={orderedStatusKeys} />
+          <section className="admin-section">
+            <h2>按隊員</h2>
+            <StatusChart title="按隊員" groups={report.byPerson} statusKeys={orderedStatusKeys} />
             <PersonTable groups={report.byPerson} statusKeys={orderedStatusKeys} />
           </section>
 
-          <section className="space-y-4">
-            <h2 className="text-xl font-semibold text-slate-900">Raw records</h2>
-            <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
-              <table className="min-w-full divide-y divide-slate-200">
-                <thead className="bg-slate-50">
+          <section className="admin-section">
+            <h2>原始紀錄</h2>
+            <div className="admin-table-wrap">
+              <table className="admin-table">
+                <thead>
                   <tr>
-                    {["Date", "Member", "Status", "Leave reason"].map((label) => (
-                      <th
-                        key={label}
-                        className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500"
-                      >
-                        {label}
-                      </th>
+                    {["日期", "隊員", "狀態", "請假原因"].map((label) => (
+                      <th key={label}>{label}</th>
                     ))}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-200">
+                <tbody>
                   {report.records.length === 0 ? (
                     <tr>
-                      <td colSpan={4} className="px-4 py-6 text-sm text-slate-500">
-                        No records found.
-                      </td>
+                      <td colSpan={4}>這段日期沒有紀錄。</td>
                     </tr>
                   ) : (
                     report.records.map((record) => (
                       <tr key={record.id}>
-                        <td className="px-4 py-3 text-sm text-slate-700">{record.date}</td>
-                        <td className="px-4 py-3 text-sm font-medium text-slate-900">{record.memberName}</td>
-                        <td className="px-4 py-3 text-sm text-slate-700">{record.status}</td>
-                        <td className="px-4 py-3 text-sm text-slate-700">{record.leaveReason ?? "-"}</td>
+                        <td>{record.date}</td>
+                        <td>{record.memberName}</td>
+                        <td>{record.status}</td>
+                        <td>{record.leaveReason ?? "—"}</td>
                       </tr>
                     ))
                   )}
@@ -721,6 +620,6 @@ export function AttendanceDashboard() {
           </section>
         </>
       ) : null}
-    </div>
+    </section>
   );
 }

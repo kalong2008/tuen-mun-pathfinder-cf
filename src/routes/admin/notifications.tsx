@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { createServerFn, useServerFn } from "@tanstack/react-start";
-import { Shell } from "../../components/shell";
+import { AdminDenied } from "../../admin/AdminDenied";
 import { notificationPage, notificationPages, type NotificationPageId } from "../../notifications/pages";
 import { notificationStatus, sendStaffNotification } from "../../server/app-notifications";
 import { isCurrentUserAdmin } from "../../server/require-admin";
@@ -33,6 +33,7 @@ const sendNotification = createServerFn({ method: "POST" })
 export const Route = createFileRoute("/admin/notifications")({
   beforeLoad: () => requireSignedIn("/admin/notifications"),
   loader: () => getNotificationPage(),
+  pendingComponent: NotificationsPending,
   head: () => ({
     meta: [{ title: "App 通知 | 屯門前鋒會 幼鋒會" }],
   }),
@@ -41,23 +42,8 @@ export const Route = createFileRoute("/admin/notifications")({
 
 function NotificationsPage() {
   const data = Route.useLoaderData();
-  if (data.denied) {
-    return (
-      <Shell>
-        <section className="page">
-          <p className="empty">僅限管理員存取。</p>
-          <p className="empty">
-            <Link to="/">返回首頁</Link>
-          </p>
-        </section>
-      </Shell>
-    );
-  }
-  return (
-    <Shell>
-      <NotificationForm configured={data.configured} devices={data.devices} />
-    </Shell>
-  );
+  if (data.denied) return <AdminDenied />;
+  return <NotificationForm configured={data.configured} devices={data.devices} />;
 }
 
 function NotificationForm({ configured, devices }: { configured: boolean; devices: number }) {
@@ -68,6 +54,8 @@ function NotificationForm({ configured, devices }: { configured: boolean; device
   const [body, setBody] = useState<string>(initial.body);
   const [status, setStatus] = useState<"idle" | "sending">("idle");
   const [message, setMessage] = useState("");
+  const [ok, setOk] = useState(false);
+  const selected = notificationPage(page) ?? initial;
 
   function choose(next: NotificationPageId) {
     const item = notificationPage(next);
@@ -76,14 +64,17 @@ function NotificationForm({ configured, devices }: { configured: boolean; device
     setTitle(item.title);
     setBody(item.body);
     setMessage("");
+    setOk(false);
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setStatus("sending");
     setMessage("");
+    setOk(false);
     try {
       const result = await send({ data: { page, title, body } });
+      setOk(result.ok);
       setMessage(result.ok ? `已送到 ${result.sent} 部電話。` : result.error);
     } catch {
       setMessage("通知未能送出。請稍後再試。");
@@ -93,72 +84,88 @@ function NotificationForm({ configured, devices }: { configured: boolean; device
   }
 
   return (
-    <div className="mx-auto w-full max-w-xl px-4 pb-14 pt-28">
-      <p className="text-sm font-medium text-slate-500">Admin</p>
-      <h1 className="text-3xl font-bold text-slate-900">發送 App 通知</h1>
-      <p className="mt-2 text-sm text-slate-600">
-        選擇打開 App 後去邊一頁。已有 {devices} 部電話允許通知。
-      </p>
-      <p className="mt-2">
-        <Link to="/admin/attendance" className="text-sm font-medium text-blue-700">
-          出席紀錄
-        </Link>
-      </p>
+    <section className="admin-page">
+      <h1>發送 App 通知</h1>
+      <p className="admin-lead">選擇打開 App 後去邊一頁。已有 {devices} 部電話允許通知。</p>
       {configured ? null : (
-        <p className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-          尚未設定推送憑證。電話可以登記，但通知未能送出。
-        </p>
+        <p className="admin-note">尚未設定推送憑證。電話可以登記，但通知未能送出。</p>
       )}
-      <form onSubmit={submit} className="mt-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        <label className="block text-sm font-medium text-slate-700" htmlFor="notification-page">
-          頁面
-        </label>
-        <select
-          id="notification-page"
-          value={page}
-          onChange={(event) => choose(event.target.value as NotificationPageId)}
-          className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-900"
-        >
-          {notificationPages.map((item) => (
-            <option key={item.id} value={item.id}>
-              {item.label}
-            </option>
-          ))}
-        </select>
-        <label className="mt-4 block text-sm font-medium text-slate-700" htmlFor="notification-title">
-          標題
-        </label>
-        <input
-          id="notification-title"
-          value={title}
-          maxLength={80}
-          onChange={(event) => setTitle(event.target.value)}
-          className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-slate-900"
-        />
-        <label className="mt-4 block text-sm font-medium text-slate-700" htmlFor="notification-body">
-          內容
-        </label>
-        <textarea
-          id="notification-body"
-          value={body}
-          rows={4}
-          maxLength={180}
-          onChange={(event) => setBody(event.target.value)}
-          className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-slate-900"
-        />
-        <button
-          type="submit"
-          disabled={status === "sending" || !title.trim() || !body.trim()}
-          className="mt-5 rounded-full bg-blue-700 px-5 py-2 text-sm font-medium text-white disabled:bg-slate-400"
-        >
-          {status === "sending" ? "發送中…" : "發送通知"}
-        </button>
-        {message ? (
-          <p className="mt-4 text-sm text-slate-700" role="status">
-            {message}
-          </p>
-        ) : null}
-      </form>
+      <div className="admin-compose">
+        <form onSubmit={submit} className="admin-panel">
+          <fieldset className="admin-destinations">
+            <legend>打開邊一頁</legend>
+            {notificationPages.map((item) => (
+              <label key={item.id} className="admin-destination">
+                <input
+                  type="radio"
+                  name="notification-page"
+                  value={item.id}
+                  checked={page === item.id}
+                  onChange={() => choose(item.id)}
+                />
+                <span>
+                  <strong>{item.label}</strong>
+                  <span>{item.body}</span>
+                </span>
+              </label>
+            ))}
+          </fieldset>
+          <div className="admin-field">
+            <label htmlFor="notification-title">標題</label>
+            <input
+              id="notification-title"
+              value={title}
+              maxLength={80}
+              onChange={(event) => setTitle(event.target.value)}
+            />
+            <p className="admin-count">{title.length} / 80</p>
+          </div>
+          <div className="admin-field">
+            <label htmlFor="notification-body">內容</label>
+            <textarea
+              id="notification-body"
+              value={body}
+              rows={4}
+              maxLength={180}
+              onChange={(event) => setBody(event.target.value)}
+            />
+            <p className="admin-count">{body.length} / 180</p>
+          </div>
+          <div className="admin-actions">
+            <button
+              type="submit"
+              disabled={status === "sending" || !title.trim() || !body.trim()}
+              className="admin-btn"
+            >
+              {status === "sending" ? "發送中…" : "發送通知"}
+            </button>
+          </div>
+          {message ? (
+            <p className={ok ? "admin-status" : "admin-alert"} role="status">
+              {message}
+            </p>
+          ) : null}
+        </form>
+        <aside className="admin-preview" aria-label="通知預覽">
+          <p>電話上會看到</p>
+          <div className="admin-phone">
+            <strong>{title.trim() || "標題"}</strong>
+            <span>{body.trim() || "內容"}</span>
+          </div>
+          <p className="admin-meta">點一下會打開「{selected.label}」。</p>
+        </aside>
+      </div>
+    </section>
+  );
+}
+
+function NotificationsPending() {
+  return (
+    <div className="admin-skeleton" aria-hidden="true">
+      <p className="sr">頁面載入中</p>
+      <div className="skeleton-line skeleton-line-lg" />
+      <div className="skeleton-block" />
+      <div className="skeleton-block" />
     </div>
   );
 }
