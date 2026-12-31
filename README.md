@@ -39,7 +39,7 @@ Keys are declared in `env.ts` and read with `import { env } from "void/env"`.
 
 | Key | Where it is used |
 | --- | --- |
-| `CLERK_SECRET_KEY` | Clerk server API. Sign-in, and the admin check for 幼鋒會榮譽證. |
+| `CLERK_SECRET_KEY` | Clerk server API. Sign-in, admin pages, and connecting Canva. |
 | `VITE_CLERK_PUBLISHABLE_KEY` | Public Clerk key, embedded in the client build. |
 | `NOCOLY_APP_KEY` / `NOCOLY_SIGN` | Nocoly credentials used when a notice PDF is opened. |
 
@@ -62,7 +62,10 @@ pnpm exec void secret put NOCOLY_SIGN
 | `/{slug}` | One album, for example `/2026-regular`. A slug starting with `20` requires sign-in. Photos load from the Google Cloud manifest. |
 | `/videos` | Past videos. `?v=<id>` selects an item. Playback and thumbnails come from Mux. |
 | `/videos` download | `/api/videos/:id/download` redirects to the Mux 720p MP4. |
-| `/adventurer-honors` | Adventurer honor requirements. Requires a signed-in user whose Clerk `publicMetadata.role` is `admin`. |
+| `/adventurer-honors` | Adventurer honor requirements, answers, badges, handbooks, and honor files. Public. Connecting Canva stays admin-only. |
+| `/admin` | Admin home. Requires a signed-in admin. |
+| `/admin/attendance` | Attendance records for admins. |
+| `/admin/notifications` | Send an App notification to registered phones. |
 | `/sign-in` | Clerk sign-in. `/sign-up` redirects home. Members cannot create an account. |
 
 Notice PDFs stay on Nocoly. The site streams them inline through `/api/notices/:id/file/pathfinder` and `/api/notices/:id/file/adventurer`.

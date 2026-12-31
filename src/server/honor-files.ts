@@ -10,7 +10,6 @@ import {
 } from "./adventurer-honors";
 import { publishedHonorFile } from "./load-adventurer-honors";
 import { getWorksheetRow } from "./nocoly";
-import { isCurrentUserAdmin } from "./require-admin";
 
 export type HonorFileSlot = keyof typeof HONOR_FILE_FIELDS;
 export type HandbookSlot = keyof typeof HANDBOOK_FIELDS;
@@ -59,11 +58,6 @@ function contentType(filename: string, inline: boolean): string {
     default:
       return inline ? "application/pdf" : "application/octet-stream";
   }
-}
-
-async function denyUnlessAdmin(): Promise<Response | null> {
-  if (await isCurrentUserAdmin()) return null;
-  return Response.json({ error: "Not found" }, { status: 404 });
 }
 
 async function streamAttachment(file: { url: string; filename: string }, inline: boolean): Promise<Response> {
@@ -144,13 +138,8 @@ export type HonorFileAccess = "admin" | "app";
 export async function fetchHonorFile(
   id: string,
   slot: HonorFileSlot,
-  access: HonorFileAccess = "admin",
+  _access: HonorFileAccess = "admin",
 ): Promise<Response> {
-  if (access === "admin") {
-    const denied = await denyUnlessAdmin();
-    if (denied) return denied;
-  }
-
   const row = await publishedHonorFile(id);
   if (!row) return Response.json({ error: "Not found" }, { status: 404 });
   const available = fileAvailable(row, slot);
@@ -168,9 +157,6 @@ export async function fetchHonorFile(
 }
 
 export async function fetchHonorHandbook(slot: HandbookSlot): Promise<Response> {
-  const denied = await denyUnlessAdmin();
-  if (denied) return denied;
-
   let source: Record<string, unknown> | null;
   try {
     source = await getWorksheetRow(HANDBOOK_WORKSHEET_ID, HANDBOOK_ROW_ID);

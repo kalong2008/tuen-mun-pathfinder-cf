@@ -10,7 +10,15 @@ type LoadState =
   | { status: "ready"; urls: string[] }
   | { status: "error"; message: string; reconnectUrl?: string };
 
-export function CanvaPdfButton({ url, className }: { url: string; className: string }) {
+export function CanvaPdfButton({
+  url,
+  className,
+  canReconnect,
+}: {
+  url: string;
+  className: string;
+  canReconnect: boolean;
+}) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -26,13 +34,24 @@ export function CanvaPdfButton({ url, className }: { url: string; className: str
         下載簡報 PDF
       </button>
       {open
-        ? createPortal(<CanvaPdfDialog url={url} onClose={() => setOpen(false)} />, document.body)
+        ? createPortal(
+            <CanvaPdfDialog url={url} canReconnect={canReconnect} onClose={() => setOpen(false)} />,
+            document.body,
+          )
         : null}
     </>
   );
 }
 
-function CanvaPdfDialog({ url, onClose }: { url: string; onClose: () => void }) {
+function CanvaPdfDialog({
+  url,
+  canReconnect,
+  onClose,
+}: {
+  url: string;
+  canReconnect: boolean;
+  onClose: () => void;
+}) {
   const dialogRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
   const [attempt, setAttempt] = useState(0);
@@ -162,6 +181,7 @@ function CanvaPdfDialog({ url, onClose }: { url: string; onClose: () => void }) 
         <div id="canva-pdf-status" role="status" aria-live="polite" className="mt-3">
           <CanvaPdfStatus
             state={state}
+            canReconnect={canReconnect}
             onRetry={() => {
               setState({ status: "loading" });
               setAttempt((value) => value + 1);
@@ -173,7 +193,15 @@ function CanvaPdfDialog({ url, onClose }: { url: string; onClose: () => void }) 
   );
 }
 
-function CanvaPdfStatus({ state, onRetry }: { state: LoadState; onRetry: () => void }) {
+function CanvaPdfStatus({
+  state,
+  canReconnect,
+  onRetry,
+}: {
+  state: LoadState;
+  canReconnect: boolean;
+  onRetry: () => void;
+}) {
   switch (state.status) {
     case "loading":
       return (
@@ -212,7 +240,7 @@ function CanvaPdfStatus({ state, onRetry }: { state: LoadState; onRetry: () => v
                 再試一次
               </button>
             ) : null}
-            {state.reconnectUrl ? (
+            {canReconnect && state.reconnectUrl ? (
               <a href={state.reconnectUrl} className="text-sm font-medium text-blue-700 underline-offset-4 hover:text-blue-900 hover:underline">
                 連接 Canva
               </a>

@@ -533,13 +533,10 @@ export async function finishCanvaOAuth(request: Request): Promise<Response> {
 
 export async function downloadCanvaPdf(
   id: string,
-  access: "admin" | "app" = "admin",
+  _access: "admin" | "app" = "admin",
   request?: Request,
 ): Promise<Response> {
   const json = prefersJson(request);
-  if (access === "admin" && !(await isCurrentUserAdmin())) {
-    return Response.json({ error: "Not found" }, { status: 404 });
-  }
   const designId = await publishedDesignId(id);
   if (!designId) return Response.json({ error: "Not found" }, { status: 404 });
 

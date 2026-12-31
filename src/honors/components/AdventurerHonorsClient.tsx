@@ -132,7 +132,7 @@ function HonorDetails({ honor }: { honor: HonorPageRecord }) {
   );
 }
 
-function HonorDownloadLinks({ honor }: { honor: HonorPageRecord }) {
+function HonorDownloadLinks({ honor, isAdmin }: { honor: HonorPageRecord; isAdmin: boolean }) {
   const downloadUrl = honor.docxUrl;
   const pdfLinks = { zh: honor.pdfZhUrl, en: honor.pdfEnUrl };
   const linkClassName =
@@ -140,7 +140,9 @@ function HonorDownloadLinks({ honor }: { honor: HonorPageRecord }) {
 
   return (
     <>
-      {honor.canvaPdfUrl ? <CanvaPdfButton url={honor.canvaPdfUrl} className={linkClassName} /> : null}
+      {honor.canvaPdfUrl ? (
+        <CanvaPdfButton url={honor.canvaPdfUrl} className={linkClassName} canReconnect={isAdmin} />
+      ) : null}
       {downloadUrl && (
         <a href={downloadUrl} target="_blank" rel="noopener noreferrer" className={linkClassName}>
           <FaFileWord className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -165,9 +167,11 @@ function HonorDownloadLinks({ honor }: { honor: HonorPageRecord }) {
 
 function HonorModal({
   honor,
+  isAdmin,
   onClose,
 }: {
   honor: HonorPageRecord;
+  isAdmin: boolean;
   onClose: () => void;
 }) {
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -275,7 +279,7 @@ function HonorModal({
           </div>
           {hasDownloads && (
             <div className="col-span-2 mt-4 flex flex-col items-start gap-1 sm:col-span-1 sm:col-start-2 sm:mt-3 sm:flex-row sm:flex-wrap sm:gap-x-4 sm:gap-y-2">
-              <HonorDownloadLinks honor={honor} />
+              <HonorDownloadLinks honor={honor} isAdmin={isAdmin} />
             </div>
           )}
         </div>
@@ -638,10 +642,12 @@ export function AdventurerHonorsClient({
   honors,
   handbooks,
   canvaConnected,
+  isAdmin,
 }: {
   honors: HonorPageRecord[];
   handbooks: HonorHandbooks;
   canvaConnected: boolean;
+  isAdmin: boolean;
 }) {
   const [query, setQuery] = useState("");
   const [selectedCategories, setSelectedCategories] = useState<HonorCategory[]>([]);
@@ -742,31 +748,33 @@ export function AdventurerHonorsClient({
               </section>
             ) : null}
 
-            <section>
-              <h2 className="text-sm font-semibold text-gray-900">Canva 簡報</h2>
-              <div className="mt-3">
-                {canvaConnected ? (
-                  <div>
-                    <p className="text-sm text-gray-600">
-                      已連接。有設計 ID 的榮譽證可以下載 PDF。
-                    </p>
+            {isAdmin ? (
+              <section>
+                <h2 className="text-sm font-semibold text-gray-900">Canva 簡報</h2>
+                <div className="mt-3">
+                  {canvaConnected ? (
+                    <div>
+                      <p className="text-sm text-gray-600">
+                        已連接。有設計 ID 的榮譽證可以下載 PDF。
+                      </p>
+                      <a
+                        href="/api/canva/oauth/start"
+                        className="mt-2 inline-flex items-center gap-2 text-sm font-medium text-blue-700 underline-offset-4 hover:text-blue-900 hover:underline"
+                      >
+                        重新連接
+                      </a>
+                    </div>
+                  ) : (
                     <a
                       href="/api/canva/oauth/start"
-                      className="mt-2 inline-flex items-center gap-2 text-sm font-medium text-blue-700 underline-offset-4 hover:text-blue-900 hover:underline"
+                      className="inline-flex items-center gap-2 text-sm font-medium text-blue-700 underline-offset-4 hover:text-blue-900 hover:underline"
                     >
-                      重新連接
+                      連接 Canva
                     </a>
-                  </div>
-                ) : (
-                  <a
-                    href="/api/canva/oauth/start"
-                    className="inline-flex items-center gap-2 text-sm font-medium text-blue-700 underline-offset-4 hover:text-blue-900 hover:underline"
-                  >
-                    連接 Canva
-                  </a>
-                )}
-              </div>
-            </section>
+                  )}
+                </div>
+              </section>
+            ) : null}
 
             <section>
               <h2 className="text-sm font-semibold text-gray-900">HKMC 榮譽證分類來源</h2>
@@ -865,6 +873,7 @@ export function AdventurerHonorsClient({
           <HonorModal
             key={selectedHonor.id}
             honor={selectedHonor}
+            isAdmin={isAdmin}
             onClose={() => setSelectedHonorId(null)}
           />
         ) : null}

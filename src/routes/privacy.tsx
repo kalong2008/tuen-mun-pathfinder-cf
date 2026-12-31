@@ -50,7 +50,7 @@ function PrivacyPage() {
           <p>本會只收集營運網站與應用程式所需的資料。</p>
           <h3>會員帳號</h3>
           <p>
-            相簿、影片下載，以及網站的幼鋒會榮譽證頁需要登入。會員帳號由本會分配，網站與應用程式不設自行註冊。登入由 Clerk 處理。帳號資料可包括姓名、電郵地址、登入識別碼，以及登入狀態。
+            相簿和影片下載需要登入。會員帳號由本會分配，網站與應用程式不設自行註冊。登入由 Clerk 處理。帳號資料可包括姓名、電郵地址、登入識別碼，以及登入狀態。
           </p>
           <h3>聯絡查詢</h3>
           <p>如果你使用聯絡表單，我們會收集你填寫的姓名、電郵、電話與訊息內容，用來回覆查詢。</p>
@@ -144,7 +144,7 @@ function PrivacyPage() {
           </p>
           <h3>Information we collect</h3>
           <p>
-            Member accounts are assigned by the Club. The website and apps do not offer public sign-up. Sign-in is handled by Clerk and may include name, email address, account identifier, and session state. Sign-in is required for albums, video downloads, and the website honors page. The contact form collects the name, email, phone number, and message you submit. If you allow notifications, the app sends a push token, environment, and your chosen topics to the Club server. Servers may process IP address, device or browser type, request time, and error logs. Necessary cookies or similar technologies may be used for sign-in and abuse prevention.
+            Member accounts are assigned by the Club. The website and apps do not offer public sign-up. Sign-in is handled by Clerk and may include name, email address, account identifier, and session state. Sign-in is required for albums and video downloads. The contact form collects the name, email, phone number, and message you submit. If you allow notifications, the app sends a push token, environment, and your chosen topics to the Club server. Servers may process IP address, device or browser type, request time, and error logs. Necessary cookies or similar technologies may be used for sign-in and abuse prevention.
           </p>
           <p>The Club does not sell personal data, does not use personal data for advertising tracking, and does not request contacts, precise location, microphone, or camera access for current features.</p>
           <h3>How we use information</h3>
