@@ -66,7 +66,7 @@ export async function broadcast(message: AppPush): Promise<PushResult> {
   let sent = 0;
   let removed = 0;
   for (const group of chunks(eligible, 20)) {
-    const results = await Promise.all(group.map((row) => deliver(apns, fcm, row, message)));
+    const results = await Promise.all(group.map((row) => deliverSafely(apns, fcm, row, message)));
     for (const result of results) {
       if (result === "sent") sent += 1;
       if (result === "removed") removed += 1;
@@ -109,8 +109,22 @@ function apnsConfig(): ApnsConfig | null {
 function normalizeKey(value: string): string {
   const trimmed = value.trim().replace(/\\n/g, "\n");
   if (!trimmed) return "";
-  if (trimmed.includes("BEGIN PRIVATE KEY")) return trimmed;
-  return `-----BEGIN PRIVATE KEY-----\n${trimmed}\n-----END PRIVATE KEY-----`;
+  const pem = pemFromSecret(trimmed);
+  if (pem.includes("BEGIN PRIVATE KEY")) return pem;
+  return `-----BEGIN PRIVATE KEY-----\n${pem}\n-----END PRIVATE KEY-----`;
+}
+
+function pemFromSecret(value: string): string {
+  if (!value.startsWith("{")) return value;
+  try {
+    const parsed = JSON.parse(value) as { private_key?: unknown };
+    if (typeof parsed.private_key === "string" && parsed.private_key.trim()) {
+      return parsed.private_key.trim().replace(/\\n/g, "\n");
+    }
+  } catch {
+    // Keep the original secret when it is not a service-account JSON file.
+  }
+  return value;
 }
 
 type FcmConfig = {
@@ -120,6 +134,7 @@ type FcmConfig = {
 };
 
 let cachedFcmAccess: { value: string; expiresAt: number } | null = null;
+let pendingFcmAccess: Promise<string> | null = null;
 
 function fcmConfig(): FcmConfig | null {
   const clientEmail = serverEnv("FCM_CLIENT_EMAIL")?.trim() ?? "";
@@ -127,6 +142,20 @@ function fcmConfig(): FcmConfig | null {
   const projectId = serverEnv("FCM_PROJECT_ID")?.trim() || "tuen-mun-pathfinder-android";
   if (!clientEmail || !privateKey.includes("BEGIN PRIVATE KEY")) return null;
   return { projectId, clientEmail, privateKey };
+}
+
+async function deliverSafely(
+  apns: ApnsConfig | null,
+  fcm: FcmConfig | null,
+  row: { token: string; environment: string },
+  message: AppPush,
+): Promise<"sent" | "removed" | "failed"> {
+  try {
+    return await deliver(apns, fcm, row, message);
+  } catch (error) {
+    console.error(`Push delivery failed for ${row.environment}:`, error);
+    return "failed";
+  }
 }
 
 async function deliver(
@@ -240,7 +269,16 @@ async function fcmReason(response: Response): Promise<string> {
 async function fcmAccessToken(config: FcmConfig): Promise<string> {
   const now = Math.floor(Date.now() / 1000);
   if (cachedFcmAccess && cachedFcmAccess.expiresAt > now + 60) return cachedFcmAccess.value;
+  if (!pendingFcmAccess) {
+    pendingFcmAccess = requestFcmAccessToken(config).finally(() => {
+      pendingFcmAccess = null;
+    });
+  }
+  return pendingFcmAccess;
+}
 
+async function requestFcmAccessToken(config: FcmConfig): Promise<string> {
+  const now = Math.floor(Date.now() / 1000);
   const assertion = await googleJwt(config, now);
   const response = await fetch("https://oauth2.googleapis.com/token", {
     method: "POST",
@@ -250,9 +288,10 @@ async function fcmAccessToken(config: FcmConfig): Promise<string> {
       assertion,
     }),
   });
-  const body = (await response.json()) as { access_token?: unknown; expires_in?: unknown };
+  const body = (await response.json()) as { access_token?: unknown; expires_in?: unknown; error?: unknown; error_description?: unknown };
   if (!response.ok || typeof body.access_token !== "string") {
-    throw new Error("FCM access token failed");
+    const detail = [body.error, body.error_description].filter((item) => typeof item === "string" && item).join(": ");
+    throw new Error(detail ? `FCM access token failed (${detail})` : "FCM access token failed");
   }
   const expiresIn = typeof body.expires_in === "number" ? body.expires_in : 3600;
   cachedFcmAccess = { value: body.access_token, expiresAt: now + expiresIn };
@@ -309,7 +348,8 @@ async function jwt(config: ApnsConfig): Promise<string> {
 }
 
 function pemToDer(pem: string): ArrayBuffer {
-  const body = pem.replace(/-----BEGIN [^-]+-----/g, "").replace(/-----END [^-]+-----/g, "").replace(/\s/g, "");
+  const match = pem.match(/-----BEGIN [^-]+-----([A-Za-z0-9+/=\s]+)-----END [^-]+-----/);
+  const body = (match?.[1] ?? pem).replace(/-----BEGIN [^-]+-----/g, "").replace(/-----END [^-]+-----/g, "").replace(/\s/g, "");
   const binary = atob(body);
   const bytes = new Uint8Array(binary.length);
   for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
