@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
+import { FhlVerseNotice } from "./fhl-verse-notice";
 
 type VerseData = {
   citation: string;
@@ -86,6 +87,7 @@ export function VersePopup() {
             {verse.citation ? <p className="verse-cite">{verse.citation}</p> : null}
             {verse.passage ? <p className="verse-passage">{verse.passage}</p> : null}
             {verse.version ? <p className="verse-version">{verse.version}</p> : null}
+            {verse.version === "FHL和合本" ? <FhlVerseNotice /> : null}
           </div>
         ) : (
           <p className="verse-missing">Failed to load verse</p>

@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
+import { FhlVerseNotice } from "../components/fhl-verse-notice";
 import { DailyDevotionPending } from "../components/route-pending";
 import { Shell } from "../components/shell";
 import { dailyDevotion } from "../server/daily-devotion";
@@ -47,6 +48,7 @@ function DailyDevotionPage() {
               {verse.citation ? <p className="verse-cite">{verse.citation}</p> : null}
               {verse.passage ? <p className="verse-passage">{verse.passage}</p> : null}
               {verse.version ? <p className="verse-version">{verse.version}</p> : null}
+              {verse.version === "FHL和合本" ? <FhlVerseNotice /> : null}
             </article>
           ) : (
             <p className="empty">暫時未有今日經文。</p>

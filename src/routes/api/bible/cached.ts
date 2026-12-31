@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { ensureVerseOfDay, latestVerses } from "../../../server/verse";
+import { ensureVerseOfDay, latestVerses, todayVerse } from "../../../server/verse";
 
 export const Route = createFileRoute("/api/bible/cached")({
   server: {
@@ -12,7 +12,7 @@ export const Route = createFileRoute("/api/bible/cached")({
           const verses = await latestVerses(Math.min(limit, 14));
           return Response.json(verses);
         }
-        const [verse] = await latestVerses(1);
+        const verse = (await todayVerse()) ?? (await latestVerses(1))[0];
         if (!verse) {
           return Response.json({ error: "No cached verse found" }, { status: 404 });
         }

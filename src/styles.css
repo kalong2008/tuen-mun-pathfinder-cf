@@ -1008,6 +1008,20 @@ button, summary { font: inherit; }
 .verse-version,
 .verse-missing { color: #6b7280; font-size: 0.875rem; }
 
+.verse-copyright {
+  margin: 0.75rem 0 0;
+  color: #6b7280;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.verse-copyright a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 .verse-skeleton { display: grid; gap: 0.75rem; }
 
 .verse-skeleton span {

@@ -1,5 +1,5 @@
 import { latestDevotionAudio, type DevotionAudioCard } from "./devotion-feed";
-import { ensureVerseOfDay, latestVerses, type VerseOfDay } from "./verse";
+import { ensureVerseOfDay, todayVerse, type VerseOfDay } from "./verse";
 import { latestYouTubeDevotions, type YouTubeDevotionKey } from "./youtube";
 
 export type DevotionVideoCard = {
@@ -24,7 +24,7 @@ export async function dailyDevotion(): Promise<DailyDevotion> {
 async function loadVerse(): Promise<VerseOfDay | null> {
   try {
     await ensureVerseOfDay();
-    const [verse] = await latestVerses(1);
+    const verse = await todayVerse();
     if (!verse?.passage && !verse?.image) return null;
     return verse;
   } catch (error) {

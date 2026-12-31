@@ -1,5 +1,6 @@
 import { verseOfDay } from "@schema";
 import { db, desc, eq } from "void/db";
+import { citationFromPassageId, fetchFhlUnv } from "./fhl-unv";
 import { serverEnv } from "./worker-env";
 
 export type VerseOfDay = {
@@ -12,7 +13,7 @@ export type VerseOfDay = {
   attribution: string | null;
 };
 
-const VERSION = "和合本修訂版";
+const VERSION = "FHL和合本";
 
 function todayUtc(): string {
   return new Date().toISOString().slice(0, 10);
@@ -53,7 +54,13 @@ type VerseImage = {
 };
 
 type VerseOfTheDayResponse = {
+  passage_id?: string;
   image_id: string | null;
+};
+
+type YouVersionDay = {
+  passageId: string | null;
+  image: VerseImage | null;
 };
 
 type YouVersionImageRecord = {
@@ -117,29 +124,44 @@ async function youVersionGet(path: string): Promise<Response | null> {
   });
 }
 
-/** Official daily art. Verse text stays on the Bible.com RCUV scrape. */
-async function fetchYouVersionImage(): Promise<VerseImage | null> {
+/** Official verse of the day: passage id, plus daily art when a language has it. */
+async function fetchYouVersionDay(): Promise<YouVersionDay | null> {
   const day = dayOfYearUtc();
+  let passageId: string | null = null;
   for (const language of IMAGE_LANGUAGES) {
     const query = new URLSearchParams();
     query.append("language_ranges[]", language);
     const listed = await youVersionGet(`/verse-of-the-days/${day}?${query}`);
-    if (!listed) return null;
+    if (!listed) return passageId ? { passageId, image: null } : null;
     if (!listed.ok) {
       throw new Error(`YouVersion verse of the day responded ${listed.status}`);
     }
     const verse = (await listed.json()) as VerseOfTheDayResponse;
+    passageId = verse.passage_id?.trim() || passageId;
     if (!verse.image_id) continue;
     const resolved = await youVersionGet(`/images/${encodeURIComponent(verse.image_id)}`);
-    if (!resolved) return null;
+    if (!resolved) return { passageId, image: null };
     if (resolved.status === 404) continue;
     if (!resolved.ok) {
       throw new Error(`YouVersion image responded ${resolved.status}`);
     }
     const image = youVersionImage((await resolved.json()) as YouVersionImageRecord);
-    if (image) return image;
+    if (image) return { passageId, image };
   }
-  return null;
+  if (!passageId) {
+    const listed = await youVersionGet(`/verse-of-the-days/${day}`);
+    if (!listed) return null;
+    if (!listed.ok) {
+      throw new Error(`YouVersion verse of the day responded ${listed.status}`);
+    }
+    const verse = (await listed.json()) as VerseOfTheDayResponse;
+    passageId = verse.passage_id?.trim() || null;
+  }
+  return passageId ? { passageId, image: null } : null;
+}
+
+async function fetchYouVersionImage(): Promise<VerseImage | null> {
+  return (await fetchYouVersionDay())?.image ?? null;
 }
 
 function isYouVersionImage(image: string | null): boolean {
@@ -160,52 +182,84 @@ async function readHtml(url: string): Promise<string> {
   return response.text();
 }
 
-async function fetchBibleComVerse(): Promise<{
-  citation: string;
-  passage: string;
+async function fetchBibleComReference(): Promise<{
+  passageId: string;
   image: VerseImage | null;
 } | null> {
   try {
     const listing = await readHtml("https://www.bible.com/zh-TW/verse-of-the-day");
-    const usfm = verseUsfm(listing);
-    if (!usfm) {
+    const passageId = verseUsfm(listing);
+    if (!passageId) {
       throw new Error("Bible.com verse reference was missing");
     }
-    const page = await readHtml(`https://www.bible.com/bible/139/${usfm}.RCUV`);
-    const title = decodeHtml(page.match(/<title>([^<]+)<\/title>/)?.[1] ?? "");
-    const citation = title.split(" (RCUV)")[0]?.trim() ?? "";
-    const passage = metaContent(page, "og:description") ?? metaContent(page, "description");
-    if (!citation || !passage) {
-      throw new Error("Bible.com verse text was missing");
-    }
-    return { citation, passage, image: listingImage(listing) };
+    return { passageId, image: listingImage(listing) };
   } catch (error) {
     console.error("Failed to read the Bible.com verse:", error);
     return null;
   }
 }
 
-async function fetchTodayVerse() {
-  const text = await fetchBibleComVerse();
-  let image = text?.image ?? null;
+async function fetchFhlVerse(passageId: string | null): Promise<{ citation: string; passage: string } | null> {
+  if (!passageId) return null;
   try {
-    image = (await fetchYouVersionImage()) ?? image;
+    return await fetchFhlUnv(passageId);
   } catch (error) {
-    console.error("Failed to load the YouVersion verse image:", error);
+    console.error("Failed to read the FHL 和合本 verse:", error);
+    const citation = citationFromPassageId(passageId);
+    return citation ? { citation, passage: "" } : null;
   }
+}
+
+async function fetchTodayVerse() {
+  let passageId: string | null = null;
+  let image: VerseImage | null = null;
+  try {
+    const day = await fetchYouVersionDay();
+    passageId = day?.passageId ?? null;
+    image = day?.image ?? null;
+  } catch (error) {
+    console.error("Failed to load the YouVersion verse of the day:", error);
+  }
+  if (!passageId || !image) {
+    const bibleCom = await fetchBibleComReference();
+    passageId = passageId ?? bibleCom?.passageId ?? null;
+    image = image ?? bibleCom?.image ?? null;
+  }
+  const text = await fetchFhlVerse(passageId);
   if (!text && !image) {
     throw new Error("Verse of the day was missing");
   }
   return {
     date: todayUtc(),
     citation: text?.citation ?? "",
-    version: text ? VERSION : "",
+    version: text?.passage ? VERSION : "",
     passage: text?.passage ?? "",
     image: image?.image ?? null,
     width: image?.width ?? null,
     height: image?.height ?? null,
     attribution: image?.attribution ?? null,
   };
+}
+
+function verseTextMissing(row: { citation: string; passage: string; version: string }): boolean {
+  return !row.citation.trim() || !row.passage.trim() || row.version !== VERSION;
+}
+
+async function fillVerseText(id: number): Promise<void> {
+  try {
+    const verse = await fetchTodayVerse();
+    if (!verse.passage) return;
+    await db
+      .update(verseOfDay)
+      .set({
+        citation: verse.citation,
+        passage: verse.passage,
+        version: verse.version,
+      })
+      .where(eq(verseOfDay.id, id));
+  } catch (error) {
+    console.error("Failed to refresh the verse text:", error);
+  }
 }
 
 async function upgradeVerseImage(id: number, today: string): Promise<void> {
@@ -234,11 +288,21 @@ async function upgradeVerseImage(id: number, today: string): Promise<void> {
 export async function ensureVerseOfDay(): Promise<void> {
   const today = todayUtc();
   const [existing] = await db
-    .select({ id: verseOfDay.id, image: verseOfDay.image })
+    .select({
+      id: verseOfDay.id,
+      image: verseOfDay.image,
+      citation: verseOfDay.citation,
+      passage: verseOfDay.passage,
+      version: verseOfDay.version,
+    })
     .from(verseOfDay)
     .where(eq(verseOfDay.date, today))
+    .orderBy(desc(verseOfDay.id))
     .limit(1);
   if (existing) {
+    if (verseTextMissing(existing)) {
+      await fillVerseText(existing.id);
+    }
     if (!isYouVersionImage(existing.image) && imageUpgradeSkippedOn !== today) {
       await upgradeVerseImage(existing.id, today);
     }
@@ -248,6 +312,16 @@ export async function ensureVerseOfDay(): Promise<void> {
   try {
     const verse = await fetchTodayVerse();
     if (verse.date !== today) return;
+    const [raced] = await db
+      .select({ id: verseOfDay.id })
+      .from(verseOfDay)
+      .where(eq(verseOfDay.date, today))
+      .orderBy(desc(verseOfDay.id))
+      .limit(1);
+    if (raced) {
+      if (verse.passage) await fillVerseText(raced.id);
+      return;
+    }
     await db.insert(verseOfDay).values(verse);
   } catch (error) {
     console.error("Failed to refresh the verse of the day:", error);
@@ -266,4 +340,14 @@ const verseColumns = {
 
 export async function latestVerses(limit: number): Promise<VerseOfDay[]> {
   return db.select(verseColumns).from(verseOfDay).orderBy(desc(verseOfDay.id)).limit(limit);
+}
+
+export async function todayVerse(): Promise<VerseOfDay | null> {
+  const [verse] = await db
+    .select(verseColumns)
+    .from(verseOfDay)
+    .where(eq(verseOfDay.date, todayUtc()))
+    .orderBy(desc(verseOfDay.id))
+    .limit(1);
+  return verse ?? null;
 }
