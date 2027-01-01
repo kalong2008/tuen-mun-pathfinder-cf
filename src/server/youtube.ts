@@ -1,9 +1,8 @@
 import { env } from "void/env";
 
 const PLAYLISTS = {
-  minute: "PLHUHHJ0Srno6pUmDNeb5HVzT_NfDJk5u0",
-  gleaning: "PLHUHHJ0Srno7GI1lhWv5QxkGDibPLvAwn",
-  storm: "PLHUHHJ0Srno6YuU5ajSCZdMI1UUuUfwn3",
+  minute: "PLJ_FZ4tz5_gs",
+  jesus: "PLVr5kg2y2FAc",
 } as const;
 
 export type YouTubeDevotionKey = keyof typeof PLAYLISTS;

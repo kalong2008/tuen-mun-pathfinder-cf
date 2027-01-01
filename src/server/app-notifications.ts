@@ -263,7 +263,7 @@ async function devotionAlertBody(today: string): Promise<string> {
   }
   try {
     const audio = await latestDevotionAudio();
-    const titles = [audio.minute?.title, audio.gleaning?.title, audio.storm?.title]
+    const titles = [audio.minute?.title, audio.jesus?.title]
       .map((title) => title?.trim() ?? "")
       .filter(Boolean);
     if (titles.length > 0) parts.push(titles.join("、"));
@@ -272,7 +272,7 @@ async function devotionAlertBody(today: string): Promise<string> {
   }
   try {
     const videos = await latestYouTubeDevotions();
-    const titles = [videos.minute?.title, videos.storm?.title, videos.gleaning?.title]
+    const titles = [videos.minute?.title, videos.jesus?.title]
       .map((title) => title?.trim() ?? "")
       .filter(Boolean);
     if (titles.length > 0) parts.push(titles.join("、"));

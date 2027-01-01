@@ -10,14 +10,12 @@ const getDailyDevotion = createServerFn({ method: "GET" }).handler(async () => d
 
 const VIDEOS: ReadonlyArray<{ key: YouTubeDevotionKey; title: string }> = [
   { key: "minute", title: "靈修一分鐘" },
-  { key: "storm", title: "2026 穿越信仰風暴" },
-  { key: "gleaning", title: "2026 靈命拾穗" },
+  { key: "jesus", title: "遇見真實的耶穌" },
 ];
 
 const AUDIOS = [
-  { key: "minute", title: "2026 靈修一分鐘" },
-  { key: "storm", title: "穿越信仰風暴" },
-  { key: "gleaning", title: "靈命拾穗" },
+  { key: "minute", title: "2027 靈修一分鐘" },
+  { key: "jesus", title: "遇見真實的耶穌" },
 ] as const;
 
 export const Route = createFileRoute("/daily-devotion")({

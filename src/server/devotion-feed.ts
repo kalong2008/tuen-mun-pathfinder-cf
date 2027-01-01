@@ -1,4 +1,4 @@
-export type DevotionAudioSeries = "minute" | "gleaning" | "storm";
+export type DevotionAudioSeries = "minute" | "jesus";
 
 export type DevotionEpisode = {
   trackId: string;
@@ -7,9 +7,8 @@ export type DevotionEpisode = {
 };
 
 const FEEDS: Record<DevotionAudioSeries, string> = {
-  minute: "https://feeds.soundcloud.com/playlists/soundcloud:playlists:2160267353/sounds.rss",
-  gleaning: "https://feeds.soundcloud.com/playlists/soundcloud:playlists:2211012803/sounds.rss",
-  storm: "https://feeds.soundcloud.com/playlists/soundcloud:playlists:2166037628/sounds.rss",
+  minute: "https://feeds.soundcloud.com/playlists/soundcloud:playlists:2345307318/sounds.rss",
+  jesus: "https://feeds.soundcloud.com/playlists/soundcloud:playlists:2346713457/sounds.rss",
 };
 
 const CACHE_SECONDS = 60 * 60;
@@ -38,8 +37,7 @@ export function pickDevotionEpisode(
 ): DevotionEpisode | null {
   switch (series) {
     case "minute":
-    case "gleaning":
-    case "storm":
+    case "jesus":
       return datedEpisode(episodes, now);
     default: {
       const unreachable: never = series;
@@ -63,12 +61,8 @@ export function soundCloudPlayerUrl(permalink: string): string {
 }
 
 export async function latestDevotionAudio(): Promise<Record<DevotionAudioSeries, DevotionAudioCard | null>> {
-  const [minute, gleaning, storm] = await Promise.all([
-    latestSeries("minute"),
-    latestSeries("gleaning"),
-    latestSeries("storm"),
-  ]);
-  return { minute, gleaning, storm };
+  const [minute, jesus] = await Promise.all([latestSeries("minute"), latestSeries("jesus")]);
+  return { minute, jesus };
 }
 
 function displayTitle(title: string): string {

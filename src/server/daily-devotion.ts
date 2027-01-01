@@ -10,11 +10,11 @@ export type DevotionVideoCard = {
 export type DailyDevotion = {
   verse: VerseOfDay | null;
   videos: Record<YouTubeDevotionKey, DevotionVideoCard | null>;
-  audios: Record<"minute" | "gleaning" | "storm", DevotionAudioCard | null>;
+  audios: Record<"minute" | "jesus", DevotionAudioCard | null>;
 };
 
-const EMPTY_VIDEOS: DailyDevotion["videos"] = { minute: null, gleaning: null, storm: null };
-const EMPTY_AUDIOS: DailyDevotion["audios"] = { minute: null, gleaning: null, storm: null };
+const EMPTY_VIDEOS: DailyDevotion["videos"] = { minute: null, jesus: null };
+const EMPTY_AUDIOS: DailyDevotion["audios"] = { minute: null, jesus: null };
 
 export async function dailyDevotion(): Promise<DailyDevotion> {
   const [verse, videos, audios] = await Promise.all([loadVerse(), loadVideos(), loadAudios()]);
@@ -38,8 +38,7 @@ async function loadVideos(): Promise<DailyDevotion["videos"]> {
     const latest = await latestYouTubeDevotions();
     return {
       minute: clip(latest.minute),
-      gleaning: clip(latest.gleaning),
-      storm: clip(latest.storm),
+      jesus: clip(latest.jesus),
     };
   } catch (error) {
     console.error("Failed to load devotion videos:", error);
